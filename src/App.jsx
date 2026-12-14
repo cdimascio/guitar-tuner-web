@@ -63,15 +63,19 @@ function detectPitch(buffer, sampleRate, range) {
     }
   }
   if (bestLag < 0) {
-    let bestValue = 0.28;
+    // At the end of a note, a random noise bump can look like a pitch. Keep
+    // only a fairly clear CMND valley rather than forcing a weak guess.
+    let bestValue = 0.22;
     for (let lag = minLag; lag <= maxLag; lag++) if (normalized[lag] < bestValue) { bestValue = normalized[lag]; bestLag = lag; }
   }
   if (bestLag < 0) return { rms, frequency: null };
   const left = normalized[Math.max(1, bestLag - 1)], center = normalized[bestLag], right = normalized[Math.min(maxLag, bestLag + 1)];
+  const confidence = 1 - center;
+  if (confidence < 0.78) return { rms, confidence, frequency: null };
   const denominator = left - 2 * center + right;
   const shift = Math.abs(denominator) > 1e-8 ? 0.5 * (left - right) / denominator : 0;
   const frequency = sampleRate / (bestLag + shift);
-  return frequency >= range[0] * 0.85 && frequency <= range[1] * 1.15 ? { rms, frequency } : { rms, frequency: null };
+  return frequency >= range[0] * 0.85 && frequency <= range[1] * 1.15 ? { rms, confidence, frequency } : { rms, confidence, frequency: null };
 }
 
 function Meter({ cents = 0, active, inTune, held }) {
@@ -110,7 +114,7 @@ export default function App() {
   const [manualString, setManualString] = useState(null);
   const [playingString, setPlayingString] = useState(null);
   const playingTimerRef = useRef(null);
-  const audioRef = useRef({ stream: null, context: null, source: null, processor: null, raf: null, lastFrequency: null, lastDetectedAt: 0, lastPitch: null, pitchHistory: [] });
+  const audioRef = useRef({ stream: null, context: null, source: null, processor: null, raf: null, lastFrequency: null, lastDetectedAt: 0, lastPitch: null, pitchHistory: [], pendingNoteMidi: null, pendingNoteFrames: 0 });
   const referenceAudioRef = useRef({ context: null, oscillators: [], token: 0, ownsContext: false });
   const referencePlayingRef = useRef(false);
   const config = INSTRUMENTS[instrument];
@@ -136,7 +140,7 @@ export default function App() {
     if (audio.source) audio.source.disconnect();
     if (audio.stream) audio.stream.getTracks().forEach(track => track.stop());
     if (audio.context && audio.context.state !== 'closed') audio.context.close().catch(() => {});
-    audioRef.current = { stream: null, context: null, source: null, processor: null, raf: null, lastFrequency: null, lastDetectedAt: 0, lastPitch: null, pitchHistory: [] };
+    audioRef.current = { stream: null, context: null, source: null, processor: null, raf: null, lastFrequency: null, lastDetectedAt: 0, lastPitch: null, pitchHistory: [], pendingNoteMidi: null, pendingNoteFrames: 0 };
     setListening(false); setPitch(null);
   }, []);
 
@@ -160,6 +164,23 @@ export default function App() {
         const result = detectPitch(samples, context.sampleRate, config.range);
         const audio = audioRef.current;
         const now = performance.now();
+        let weakSwitchPending = false;
+        if (result.frequency && audio.lastPitch) {
+          const centsFromLast = Math.abs(1200 * Math.log2(result.frequency / audio.lastPitch.frequency));
+          // A fading note can produce plausible but false neighboring
+          // pitches. Confirm a note change across several frames when the
+          // signal is weak; a fresh, strong pluck still switches promptly.
+          if (centsFromLast > 90 && result.rms < 0.0045) {
+            const candidateMidi = Math.round(69 + 12 * Math.log2(result.frequency / A4));
+            if (audio.pendingNoteMidi === candidateMidi) audio.pendingNoteFrames += 1;
+            else { audio.pendingNoteMidi = candidateMidi; audio.pendingNoteFrames = 1; }
+            weakSwitchPending = audio.pendingNoteFrames < 3 || result.confidence < 0.84;
+            if (weakSwitchPending) result.frequency = null;
+          } else {
+            audio.pendingNoteMidi = null;
+            audio.pendingNoteFrames = 0;
+          }
+        }
         if (result.frequency) {
           // A three-frame median rejects isolated octave slips and smooths
           // string attack/vibrato jitter without heavily lagging tuning changes.
@@ -169,20 +190,28 @@ export default function App() {
           audio.lastDetectedAt = now;
           audio.lastPitch = { ...result, frequency: stableFrequency, held: false };
           setPitch(audio.lastPitch);
+        } else if (weakSwitchPending) {
+          // Keep the last reliable note while a weak candidate is being
+          // confirmed. Do not let that candidate move the string selector.
+          if (audio.lastPitch) setPitch(current => current?.held ? current : { ...audio.lastPitch, held: false });
         } else if (audio.lastFrequency && now - audio.lastDetectedAt < 300) {
           // Bridge a short weak frame without making the tuner flicker to blank.
           setPitch(audio.lastPitch ? { ...audio.lastPitch, held: false } : { ...result, frequency: audio.lastFrequency });
         } else if (audio.lastPitch) {
           audio.lastFrequency = null;
           audio.pitchHistory = [];
+          audio.pendingNoteMidi = null;
+          audio.pendingNoteFrames = 0;
           setPitch(current => current?.held ? current : { ...audio.lastPitch, held: true });
         } else {
           audio.lastFrequency = null;
           audio.pitchHistory = [];
+          audio.pendingNoteMidi = null;
+          audio.pendingNoteFrames = 0;
           setPitch(result);
         }
       };
-      audioRef.current = { stream, context, source, processor, raf: null, lastFrequency: null, lastDetectedAt: 0, lastPitch: null, pitchHistory: [] };
+      audioRef.current = { stream, context, source, processor, raf: null, lastFrequency: null, lastDetectedAt: 0, lastPitch: null, pitchHistory: [], pendingNoteMidi: null, pendingNoteFrames: 0 };
       setSelectedInput(stream.getAudioTracks()[0]?.getSettings()?.deviceId || deviceId || '');
       setListening(true);
       const found = await navigator.mediaDevices.enumerateDevices();
