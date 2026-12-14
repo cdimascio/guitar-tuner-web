@@ -1,0 +1,7 @@
+node_modules/
+dist/
+infra/node_modules/
+infra/cdk.out/
+infra/.env
+.DS_Store
+*.log
