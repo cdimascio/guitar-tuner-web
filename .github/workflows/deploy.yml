@@ -2,7 +2,7 @@ name: Deploy Stringline
 
 on:
   push:
-    branches: [mainline]
+    branches: [main]
   workflow_dispatch:
 
 permissions:

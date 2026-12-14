@@ -19,7 +19,7 @@ npm run build
 
 ## AWS hosting and automatic deploys
 
-The site is static. The CDK stack in [`infra/`](infra/) creates a private S3 bucket, a CloudFront distribution with Origin Access Control, and a narrowly scoped GitHub Actions OIDC role. GitHub Actions publishes the built files to S3 and invalidates CloudFront after a push to `mainline` (including a merge to that branch). AWS credentials are short-lived OIDC credentials; no access keys are stored in GitHub.
+The site is static. The CDK stack in [`infra/`](infra/) creates a private S3 bucket, a CloudFront distribution with Origin Access Control, and a narrowly scoped GitHub Actions OIDC role. GitHub Actions publishes the built files to S3 and invalidates CloudFront after a push to `main` (including a merge to that branch). AWS credentials are short-lived OIDC credentials; no access keys are stored in GitHub.
 
 ### One-time AWS setup
 
@@ -50,7 +50,7 @@ In **Settings → Secrets and variables → Actions → Variables**, add these r
 | `SITE_BUCKET_NAME` | `SiteBucketName` |
 | `CLOUDFRONT_DISTRIBUTION_ID` | `DistributionId` |
 
-No AWS secrets or long-lived credentials are needed. The IAM trust policy is restricted to this repository and the `mainline` branch. Push or merge to `mainline` to publish. The default CloudFront domain is included in the `DistributionDomainName` output; a custom domain and DNS can be added later.
+No AWS secrets or long-lived credentials are needed. The IAM trust policy is restricted to this repository and the `main` branch. Push or merge to `main` to publish. The default CloudFront domain is included in the `DistributionDomainName` output; a custom domain and DNS can be added later.
 
 ## Hosting cost
 

@@ -11,7 +11,7 @@ export class StringlineSiteStack extends cdk.Stack {
 
     const owner = 'cdimascio';
     const repository = 'guitar-tuner-web';
-    const branch = 'mainline';
+    const branch = 'main';
 
     const siteBucket = new s3.Bucket(this, 'SiteBucket', {
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
@@ -50,7 +50,7 @@ export class StringlineSiteStack extends cdk.Stack {
     ];
     const deployRole = new iam.Role(this, 'GitHubDeployRole', {
       roleName: 'StringlineGitHubDeployRole',
-      description: 'GitHub Actions can publish Stringline assets from the mainline branch only',
+      description: 'GitHub Actions can publish Stringline assets from the main branch only',
       assumedBy: new iam.WebIdentityPrincipal(provider.openIdConnectProviderArn, {
         StringEquals: { 'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com' },
         StringLike: { 'token.actions.githubusercontent.com:sub': trustSubjects },
