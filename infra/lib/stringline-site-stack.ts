@@ -21,6 +21,19 @@ export class StringlineSiteStack extends cdk.Stack {
       removalPolicy: cdk.RemovalPolicy.RETAIN,
     });
 
+    // Optional: allow the Ravello site distribution to read this bucket so
+    // the tuner can be served at ravello.rocks/tuner/.
+    // Deploy with: cdk deploy -c ravelloDistributionArn=<Ravello DistributionArn output>
+    const ravelloDistributionArn = this.node.tryGetContext('ravelloDistributionArn') as string | undefined;
+    if (ravelloDistributionArn) {
+      siteBucket.addToResourcePolicy(new iam.PolicyStatement({
+        actions: ['s3:GetObject'],
+        resources: [siteBucket.arnForObjects('*')],
+        principals: [new iam.ServicePrincipal('cloudfront.amazonaws.com')],
+        conditions: { StringEquals: { 'AWS:SourceArn': ravelloDistributionArn } },
+      }));
+    }
+
     const distribution = new cloudfront.Distribution(this, 'SiteDistribution', {
       defaultRootObject: 'index.html',
       defaultBehavior: {
