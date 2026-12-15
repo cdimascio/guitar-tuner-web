@@ -46,3 +46,16 @@ In the repository, open **Settings → Secrets and variables → Actions → Var
 | `CLOUDFRONT_DISTRIBUTION_ID` | `DistributionId` |
 
 The workflow deploys on pushes and merges to `main`. You can also start it from **Actions → Deploy Stringline → Run workflow**. GitHub authenticates to AWS with OIDC, so do not add AWS access keys as GitHub secrets.
+
+## Serving at ravello.rocks/tuner/
+
+The tuner is built with Vite `base: '/tuner/'` and can be served from the
+Ravello site's CloudFront distribution at `ravello.rocks/tuner/`:
+
+1. Deploy the Ravello stack (`cdimascio/ravello` infra) with
+   `-c tunerBucketName=<this stack's SiteBucketName output>`.
+2. Deploy this stack with `-c ravelloDistributionArn=<Ravello DistributionArn output>`
+   to grant that distribution OAC read access to this bucket.
+
+Note: with `base: '/tuner/'`, `npm run dev` serves the app at
+`http://localhost:5173/tuner/`.
