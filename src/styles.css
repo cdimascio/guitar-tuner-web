@@ -8,7 +8,7 @@
 .brand-copy{display:flex;flex-direction:column;gap:2px;line-height:1}
 .brand-word{font:800 17px var(--font-display);letter-spacing:-.8px}
 .brand-caption{font:700 6px 'DM Sans',sans-serif;letter-spacing:.9px;color:var(--muted);white-space:nowrap}
-.nav-tagline{position:absolute;left:50%;transform:translateX(-50%);font:500 13px var(--font-display);letter-spacing:-.2px;color:var(--muted);white-space:nowrap}
+.nav-tagline{margin:0;position:absolute;left:50%;transform:translateX(-50%);font:500 13px var(--font-display);letter-spacing:-.2px;color:var(--muted);white-space:nowrap}
 .nav-tagline em{font-style:normal;color:var(--accent)}
 .precision-tag{letter-spacing:1.05px;font-size:8px}
 .header-right{gap:15px}
@@ -29,3 +29,10 @@
 @media(min-width:1080px){.side-ad{display:flex}}
 @media(max-width:620px){.topbar{height:58px}.nav-tagline{display:block;position:static;transform:none;font-size:10px}.header-right{gap:0}.brand-word{font-size:15px}.brand-caption{font-size:5px;letter-spacing:.55px}.brand-mark{width:28px;height:28px}.tuner-card{margin-top:17px}.card-topline{height:52px;padding:0 9px}.instrument-tabs{flex:1;justify-content:space-between;min-width:0}.instrument-tab{padding:6px 4px;gap:4px;font-size:10px}.instrument-tab svg{width:14px;height:14px}.tuning-label{display:none}.side-ad{display:none}}
 @media(max-width:390px){.nav-tagline{font-size:9px}.brand-caption{font-size:4.6px;letter-spacing:.35px}.instrument-tab{padding:6px 3px;font-size:9px;gap:3px}.instrument-tab svg{width:13px;height:13px}}
+
+.tuner-guide{max-width:680px;margin:28px auto 0;padding:18px 0 0;border-top:1px solid var(--line);position:relative;color:var(--muted);font-size:13px;line-height:1.6}
+.tuner-guide h1{font:700 19px/1.3 var(--font-display);letter-spacing:-.5px;color:var(--ink);margin:0 0 6px}
+.tuner-guide p{margin:0 0 8px}
+.tuner-guide summary{cursor:pointer;color:var(--accent);font-weight:600;width:fit-content}
+.tuner-guide ol{padding-left:20px;margin:8px 0 0}
+@media(max-width:620px){.tuner-guide{margin-top:22px;font-size:12px}.tuner-guide h1{font-size:17px}}
