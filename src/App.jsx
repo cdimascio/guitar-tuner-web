@@ -16,6 +16,24 @@ const INSTRUMENT_TABS = [
 const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const A4 = 440;
 
+function TunerAd() {
+  const adRef = useRef(null);
+  useEffect(() => {
+    if (window.location.hostname !== 'ravello.rocks' || !adRef.current || adRef.current.dataset.requested) return;
+    adRef.current.dataset.requested = 'true';
+    if (!document.querySelector('script[data-stringline-adsense]')) {
+      const script = document.createElement('script');
+      script.async = true;
+      script.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3550462089051925';
+      script.crossOrigin = 'anonymous';
+      script.dataset.stringlineAdsense = 'true';
+      document.head.appendChild(script);
+    }
+    try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (error) { console.warn('AdSense could not initialize', error); }
+  }, []);
+  return <aside className="tuner-ad" aria-label="Advertisement"><span className="tuner-ad-label">Advertisement</span><ins ref={adRef} className="adsbygoogle" style={{ display: 'block' }} data-ad-client="ca-pub-3550462089051925" data-ad-slot="2043412541" data-ad-format="auto" data-full-width-responsive="true" /></aside>;
+}
+
 function frequencyFor(note, octave) { return A4 * 2 ** (((octave + 1) * 12 + NOTE_NAMES.indexOf(note) - 69) / 12); }
 function identifyNote(frequency) {
   const midi = Math.round(69 + 12 * Math.log2(frequency / A4));
@@ -336,9 +354,7 @@ export default function App() {
       {permissionError && <div className="permission-error" role="alert">{permissionError}</div>}
     </section>
 
-    <aside className="side-ad side-ad-left" aria-label="Advertisement"><span className="side-ad-label">SPONSORED</span><div className="side-ad-frame">YOUR AD HERE</div><span className="side-ad-caption">MUSIC & GEAR</span></aside>
-    <aside className="side-ad side-ad-right" aria-label="Advertisement"><span className="side-ad-label">SPONSORED</span><div className="side-ad-frame">YOUR AD HERE</div><span className="side-ad-caption">MUSIC & GEAR</span></aside>
-    <section className="ad-slot" aria-label="Advertisement"><span className="ad-label">SPONSORED</span><span className="ad-dot"/><span className="ad-copy">A little room for the brands that make the music.</span><span className="ad-placeholder">YOUR AD HERE</span></section>
+    <TunerAd />
     <section className="tuner-guide" aria-labelledby="tuner-guide-title">
       <h1 id="tuner-guide-title">Free online guitar and bass tuner</h1>
       <p>Stringline tunes guitar, bass, ukulele, and mandolin in your browser. Use your microphone to find the pitch or select a string to hear its reference tone.</p>
