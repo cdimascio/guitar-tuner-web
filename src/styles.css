@@ -37,3 +37,5 @@
 .tuner-guide ol{padding-left:20px;margin:8px 0 0}
 @media(max-width:620px){.tuner-guide{margin-top:22px;font-size:12px}.tuner-guide h1{font-size:17px}}
 .tuner-ad{max-width:680px;margin:20px auto 0;position:relative;z-index:1;text-align:center}.tuner-ad-label{display:block;color:var(--muted);font-size:9px;letter-spacing:1px;margin-bottom:6px}.tuner-ad .adsbygoogle{min-height:90px}
+
+.footer a{color:var(--muted);text-decoration:underline;text-underline-offset:3px;font-size:10px;letter-spacing:0}
