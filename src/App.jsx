@@ -368,6 +368,6 @@ export default function App() {
       </details>
     </section>
 
-    <footer className="footer"><span>MADE FOR THE LOVE OF THE NOTE</span><span className="footer-center"><span>♪</span> TUNE IN · PLAY ON <span>♪</span></span><a href="/privacy.html">Privacy</a></footer>
+    <footer className="footer"><span>MADE FOR THE LOVE OF THE NOTE</span><span className="footer-center"><span>♪</span> TUNE IN · PLAY ON <span>♪</span></span><a href="/tuner/privacy.html">Privacy</a></footer>
   </main>;
 }
