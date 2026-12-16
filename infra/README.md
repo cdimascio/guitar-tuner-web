@@ -1,6 +1,6 @@
 # AWS infrastructure setup
 
-This directory contains the AWS CDK stack for hosting the tuner. The stack is deployed to `us-east-1` by default. Use an AWS CLI profile for the intended account so commands do not accidentally run against another account.
+This directory contains the AWS CDK stack for the tuner's private S3 bucket and GitHub deployment role. The Ravello CDK stack owns the single CloudFront distribution for both sites. The tuner stack grants that distribution read access and limits GitHub invalidations to its ID. The stack deploys to `us-east-1` by default. Use an AWS CLI profile for the intended account.
 
 ## Choose and verify an AWS profile
 
@@ -29,10 +29,15 @@ From this directory, install dependencies, bootstrap CDK for the account and reg
 ```sh
 npm ci
 AWS_PROFILE=cdimascio-aws npx cdk bootstrap aws://128514618271/us-east-1
-AWS_PROFILE=cdimascio-aws npx cdk deploy
 ```
 
-Review the CloudFormation changes shown by CDK and approve the deployment. The deployment outputs include the S3 bucket name, CloudFront distribution ID and domain name, AWS region, and GitHub deploy role ARN.
+Deploy the stack with the shared Ravello distribution ID (the output from `RavelloSiteStack`):
+
+```sh
+AWS_PROFILE=cdimascio-aws npx cdk deploy -c sharedDistributionId=E2HTX9R3RSTH53
+```
+
+This removes the tuner's former CloudFront distribution and keeps its private bucket and GitHub deployment role. The existing bucket is retained by its removal policy.
 
 ## Enable GitHub Actions deployment
 
@@ -43,19 +48,10 @@ In the repository, open **Settings → Secrets and variables → Actions → Var
 | `AWS_REGION` | `AwsRegion` |
 | `AWS_ROLE_ARN` | `GitHubDeployRoleArn` |
 | `SITE_BUCKET_NAME` | `SiteBucketName` |
-| `CLOUDFRONT_DISTRIBUTION_ID` | `DistributionId` |
+| `CLOUDFRONT_DISTRIBUTION_ID` | The `DistributionId` output from `RavelloSiteStack` |
 
 The workflow deploys on pushes and merges to `main`. You can also start it from **Actions → Deploy Stringline → Run workflow**. GitHub authenticates to AWS with OIDC, so do not add AWS access keys as GitHub secrets.
 
 ## Serving at ravello.rocks/tuner/
 
-The tuner is built with Vite `base: '/tuner/'` and can be served from the
-Ravello site's CloudFront distribution at `ravello.rocks/tuner/`:
-
-1. Deploy the Ravello stack (`cdimascio/ravello` infra) with
-   `-c tunerBucketName=<this stack's SiteBucketName output>`.
-2. Deploy this stack with `-c ravelloDistributionArn=<Ravello DistributionArn output>`
-   to grant that distribution OAC read access to this bucket.
-
-Note: with `base: '/tuner/'`, `npm run dev` serves the app at
-`http://localhost:5173/tuner/`.
+The tuner is built with Vite `base: '/tuner/'`. The Ravello stack routes `/tuner` and `/tuner/*` to this bucket. The tuner stack grants the Ravello distribution read access and invalidation permission. With this base path, `npm run dev` serves the app at `http://localhost:5173/tuner/`.
