@@ -339,6 +339,19 @@ export default function App() {
     <aside className="side-ad side-ad-left" aria-label="Advertisement"><span className="side-ad-label">SPONSORED</span><div className="side-ad-frame">YOUR AD HERE</div><span className="side-ad-caption">MUSIC & GEAR</span></aside>
     <aside className="side-ad side-ad-right" aria-label="Advertisement"><span className="side-ad-label">SPONSORED</span><div className="side-ad-frame">YOUR AD HERE</div><span className="side-ad-caption">MUSIC & GEAR</span></aside>
     <section className="ad-slot" aria-label="Advertisement"><span className="ad-label">SPONSORED</span><span className="ad-dot"/><span className="ad-copy">A little room for the brands that make the music.</span><span className="ad-placeholder">YOUR AD HERE</span></section>
+    <section className="tuner-guide" aria-labelledby="tuner-guide-title">
+      <h1 id="tuner-guide-title">Free online guitar and bass tuner</h1>
+      <p>Stringline tunes guitar, bass, ukulele, and mandolin in your browser. Use your microphone to find the pitch or select a string to hear its reference tone.</p>
+      <details>
+        <summary>How to tune a guitar</summary>
+        <ol>
+          <li>Choose Guitar and select Start tuning. Allow microphone access when prompted.</li>
+          <li>Pluck one string at a time. Standard tuning is E, A, D, G, B, E from lowest to highest.</li>
+          <li>Turn the tuning peg until the meter centers and the string is in tune.</li>
+        </ol>
+      </details>
+    </section>
+
     <footer className="footer"><span>MADE FOR THE LOVE OF THE NOTE</span><span className="footer-center"><span>♪</span> TUNE IN · PLAY ON <span>♪</span></span><span>NO ACCOUNT. JUST MUSIC.</span></footer>
   </main>;
 }
