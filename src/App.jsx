@@ -1,21 +1,14 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AudioLines, Check, ChevronDown, CircleHelp, Guitar, Headphones, Moon, Music2, Sun, Volume2, Waves } from 'lucide-react';
 
-const INSTRUMENTS = {
-  guitar: { name: 'Guitar', range: [72, 350], sampleSize: 4096, strings: [{ note: 'E', octave: 2, label: '6' }, { note: 'A', octave: 2, label: '5' }, { note: 'D', octave: 3, label: '4' }, { note: 'G', octave: 3, label: '3' }, { note: 'B', octave: 3, label: '2' }, { note: 'E', octave: 4, label: '1' }] },
-  bass: { name: 'Bass', range: [32, 180], sampleSize: 8192, strings: [{ note: 'E', octave: 1, label: '4' }, { note: 'A', octave: 1, label: '3' }, { note: 'D', octave: 2, label: '2' }, { note: 'G', octave: 2, label: '1' }] },
-  ukulele: { name: 'Ukulele', range: [180, 700], sampleSize: 4096, strings: [{ note: 'G', octave: 4, label: '4' }, { note: 'C', octave: 4, label: '3' }, { note: 'E', octave: 4, label: '2' }, { note: 'A', octave: 4, label: '1' }] },
-  mandolin: { name: 'Mandolin', range: [170, 720], sampleSize: 4096, strings: [{ note: 'G', octave: 3, label: '4' }, { note: 'D', octave: 4, label: '3' }, { note: 'A', octave: 4, label: '2' }, { note: 'E', octave: 5, label: '1' }] },
-};
+import { INSTRUMENTS, detectPitch, identifyNote, nearestMidi } from './tuning.js';
+
 const INSTRUMENT_TABS = [
   { id: 'guitar', label: 'Guitar', Icon: Guitar },
   { id: 'bass', label: 'Bass', Icon: AudioLines },
   { id: 'ukulele', label: 'Ukulele', Icon: Music2 },
   { id: 'mandolin', label: 'Mandolin', Icon: Waves },
 ];
-const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
-const A4 = 440;
-
 function TunerAd() {
   const adRef = useRef(null);
   useEffect(() => {
@@ -32,68 +25,6 @@ function TunerAd() {
     try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (error) { console.warn('AdSense could not initialize', error); }
   }, []);
   return <aside className="tuner-ad" aria-label="Advertisement"><span className="tuner-ad-label">Advertisement</span><ins ref={adRef} className="adsbygoogle" style={{ display: 'block' }} data-ad-client="ca-pub-3550462089051925" data-ad-slot="2043412541" data-ad-format="auto" data-full-width-responsive="true" /></aside>;
-}
-
-function frequencyFor(note, octave) { return A4 * 2 ** (((octave + 1) * 12 + NOTE_NAMES.indexOf(note) - 69) / 12); }
-function identifyNote(frequency) {
-  const midi = Math.round(69 + 12 * Math.log2(frequency / A4));
-  const target = A4 * 2 ** ((midi - 69) / 12);
-  const cents = Math.round(1200 * Math.log2(frequency / target) * 10) / 10;
-  return { note: NOTE_NAMES[(midi % 12 + 12) % 12], octave: Math.floor(midi / 12) - 1, cents, target };
-}
-
-// YIN's cumulative mean normalized difference function is less likely to lock
-// onto an overtone than a simple correlation peak. Bounds are instrument-specific.
-function detectPitch(buffer, sampleRate, range) {
-  const size = buffer.length;
-  let mean = 0;
-  for (let i = 0; i < size; i++) mean += buffer[i];
-  mean /= size;
-  const centered = new Float32Array(size);
-  let energy = 0;
-  for (let i = 0; i < size; i++) { centered[i] = buffer[i] - mean; energy += centered[i] * centered[i]; }
-  const rms = Math.sqrt(energy / size);
-  // A plucked string loses level quickly. Keep the gate low enough to follow
-  // its sustain, while still ignoring the room's near-silence floor.
-  if (rms < 0.0018) return { rms, frequency: null };
-  const minLag = Math.max(2, Math.floor(sampleRate / range[1]));
-  const maxLag = Math.min(size >> 1, Math.ceil(sampleRate / range[0]));
-  const difference = new Float32Array(maxLag + 1);
-  const normalized = new Float32Array(maxLag + 1);
-  const comparisonSize = size - maxLag;
-  for (let lag = 1; lag <= maxLag; lag++) {
-    let sum = 0;
-    for (let i = 0; i < comparisonSize; i++) { const delta = centered[i] - centered[i + lag]; sum += delta * delta; }
-    difference[lag] = sum;
-  }
-  normalized[0] = 1;
-  let runningSum = 0;
-  for (let lag = 1; lag <= maxLag; lag++) {
-    runningSum += difference[lag];
-    normalized[lag] = runningSum ? difference[lag] * lag / runningSum : 1;
-  }
-  let bestLag = -1;
-  for (let lag = minLag; lag <= maxLag; lag++) {
-    if (normalized[lag] < 0.16) {
-      while (lag < maxLag && normalized[lag + 1] < normalized[lag]) lag++;
-      bestLag = lag;
-      break;
-    }
-  }
-  if (bestLag < 0) {
-    // At the end of a note, a random noise bump can look like a pitch. Keep
-    // only a fairly clear CMND valley rather than forcing a weak guess.
-    let bestValue = 0.22;
-    for (let lag = minLag; lag <= maxLag; lag++) if (normalized[lag] < bestValue) { bestValue = normalized[lag]; bestLag = lag; }
-  }
-  if (bestLag < 0) return { rms, frequency: null };
-  const left = normalized[Math.max(1, bestLag - 1)], center = normalized[bestLag], right = normalized[Math.min(maxLag, bestLag + 1)];
-  const confidence = 1 - center;
-  if (confidence < 0.78) return { rms, confidence, frequency: null };
-  const denominator = left - 2 * center + right;
-  const shift = Math.abs(denominator) > 1e-8 ? 0.5 * (left - right) / denominator : 0;
-  const frequency = sampleRate / (bestLag + shift);
-  return frequency >= range[0] * 0.85 && frequency <= range[1] * 1.15 ? { rms, confidence, frequency } : { rms, confidence, frequency: null };
 }
 
 function Meter({ cents = 0, active, inTune, held }) {
@@ -119,9 +50,37 @@ function Meter({ cents = 0, active, inTune, held }) {
   </div>;
 }
 
+const PREFERENCES_KEY = 'stringline.preferences';
+
+function loadPreferences() {
+  let saved;
+  try {
+    saved = JSON.parse(window.localStorage.getItem(PREFERENCES_KEY));
+  } catch {
+    // Storage may be blocked or contain invalid JSON.
+  }
+  const tunings = {};
+  for (const [id, config] of Object.entries(INSTRUMENTS)) {
+    const name = saved?.tunings?.[id];
+    if (config.tunings.some(tuning => tuning.name === name)) tunings[id] = name;
+  }
+  return {
+    instrument: INSTRUMENT_TABS.find(tab => tab.id === saved?.instrument)?.id ?? 'guitar',
+    isDark: saved?.isDark !== false,
+    tunings,
+  };
+}
+
 export default function App() {
-  const [instrument, setInstrument] = useState('guitar');
-  const [isDark, setIsDark] = useState(true);
+  const [preferences, setPreferences] = useState(loadPreferences);
+  const { instrument, isDark, tunings } = preferences;
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences));
+    } catch {
+      // Keep preferences in memory when storage is unavailable.
+    }
+  }, [preferences]);
   const [listening, setListening] = useState(false);
   const [permissionError, setPermissionError] = useState('');
   const [pitch, setPitch] = useState(null);
@@ -136,17 +95,13 @@ export default function App() {
   const referenceAudioRef = useRef({ context: null, oscillators: [], token: 0, ownsContext: false });
   const referencePlayingRef = useRef(false);
   const config = INSTRUMENTS[instrument];
-  const nearestString = useMemo(() => pitch?.frequency ? config.strings.reduce((best, string) => {
-    const distance = Math.abs(1200 * Math.log2(pitch.frequency / frequencyFor(string.note, string.octave)));
-    return !best || distance < best.distance ? { ...string, distance } : best;
-  }, null) : null, [pitch?.frequency, config]);
-  const automaticTarget = nearestString?.distance <= 250 ? nearestString : null;
-  const selectedTarget = pitch?.frequency ? automaticTarget : config.strings.find(string => string.label === manualString) || null;
-  const rawNoteInfo = pitch?.frequency ? identifyNote(pitch.frequency) : null;
-  const targetFrequency = selectedTarget ? frequencyFor(selectedTarget.note, selectedTarget.octave) : null;
-  const noteInfo = pitch?.frequency && targetFrequency
-    ? { note: selectedTarget.note, octave: selectedTarget.octave, cents: Math.round(1200 * Math.log2(pitch.frequency / targetFrequency) * 10) / 10, target: targetFrequency }
-    : rawNoteInfo;
+  const tuning = config.tunings.find(item => item.name === tunings[instrument]) ?? config.tunings[0];
+  const selectTuning = name => setPreferences({ ...preferences, tunings: { ...tunings, [instrument]: name } });
+  const strings = tuning.strings;
+  const range = tuning.range ?? config.range;
+  const rangeRef = useRef(range);
+  const noteInfo = pitch?.frequency ? identifyNote(pitch.frequency, strings) : null;
+  const selectedTarget = noteInfo ? noteInfo.string : strings.find(string => string.label === manualString);
   const activeCents = noteInfo?.cents ?? 0;
   const centsLabel = noteInfo ? `${activeCents > 0 ? '+' : ''}${activeCents.toFixed(1)}` : '0.0';
   const inTune = !!noteInfo && Math.abs(noteInfo.cents) <= 2;
@@ -179,7 +134,7 @@ export default function App() {
         if (referencePlayingRef.current) return;
         const samples = new Float32Array(analyser.fftSize);
         analyser.getFloatTimeDomainData(samples);
-        const result = detectPitch(samples, context.sampleRate, config.range);
+        const result = detectPitch(samples, context.sampleRate, rangeRef.current);
         const audio = audioRef.current;
         const now = performance.now();
         let weakSwitchPending = false;
@@ -189,7 +144,7 @@ export default function App() {
           // pitches. Confirm a note change across several frames when the
           // signal is weak; a fresh, strong pluck still switches promptly.
           if (centsFromLast > 90 && result.rms < 0.0045) {
-            const candidateMidi = Math.round(69 + 12 * Math.log2(result.frequency / A4));
+            const candidateMidi = nearestMidi(result.frequency);
             if (audio.pendingNoteMidi === candidateMidi) audio.pendingNoteFrames += 1;
             else { audio.pendingNoteMidi = candidateMidi; audio.pendingNoteFrames = 1; }
             weakSwitchPending = audio.pendingNoteFrames < 3 || result.confidence < 0.84;
@@ -243,21 +198,34 @@ export default function App() {
     }
   }, [config, selectedInput, stopListening]);
 
-  useEffect(() => () => {
-    stopListening();
+  const stopReference = useCallback(() => {
     if (playingTimerRef.current) clearTimeout(playingTimerRef.current);
     const reference = referenceAudioRef.current;
-    reference.oscillators.forEach(oscillator => { try { oscillator.stop(); } catch {} });
-    if (reference.ownsContext && reference.context?.state !== 'closed') reference.context?.close().catch(() => {});
-    referencePlayingRef.current = false;
-  }, [stopListening]);
-  useEffect(() => { if (listening) startListening(selectedInput); }, [instrument]);
-  const playReference = useCallback(async (string) => {
-    const reference = referenceAudioRef.current;
     reference.token += 1;
-    const token = reference.token;
     reference.oscillators.forEach(oscillator => { try { oscillator.stop(); } catch {} });
     if (reference.ownsContext && reference.context?.state !== 'closed') reference.context?.close().catch(() => {});
+    reference.oscillators = [];
+    reference.context = null;
+    reference.ownsContext = false;
+    referencePlayingRef.current = false;
+    setPlayingString(null);
+  }, []);
+
+  useEffect(() => () => { stopReference(); stopListening(); }, [stopListening, stopReference]);
+  useEffect(() => { if (listening) startListening(selectedInput); }, [instrument]);
+  useLayoutEffect(() => {
+    // Update the running detector without reopening the microphone.
+    rangeRef.current = range;
+    stopReference();
+    setManualString(null);
+    setPitch(null);
+    Object.assign(audioRef.current, { lastFrequency: null, lastDetectedAt: 0, lastPitch: null, pitchHistory: [], pendingNoteMidi: null, pendingNoteFrames: 0 });
+  }, [instrument, tuning, range, stopReference]);
+
+  const playReference = useCallback(async (string) => {
+    stopReference();
+    const reference = referenceAudioRef.current;
+    const token = reference.token;
     const liveContext = audioRef.current.context;
     const Context = window.AudioContext || window.webkitAudioContext;
     const context = liveContext || new Context();
@@ -270,8 +238,9 @@ export default function App() {
     const duration = string.octave <= 2 ? 1.7 : 1.35;
     playingTimerRef.current = setTimeout(() => setPlayingString(null), duration * 1000);
     if (context.state === 'suspended') await context.resume();
+    if (reference.token !== token) return;
     const now = context.currentTime;
-    const base = frequencyFor(string.note, string.octave);
+    const base = string.frequency;
     // A short Karplus–Strong delay-line pluck sounds more like a string than a
     // steady electronic beep, and generates every reference pitch locally.
     const sampleCount = Math.floor(context.sampleRate * duration);
@@ -311,24 +280,36 @@ export default function App() {
     pluck.onended = finish;
     pluck.start(now);
     pluck.stop(now + duration);
-  }, []);
+  }, [stopReference]);
   const chooseString = (string) => { setManualString(string.label); playReference(string); };
   const toggleListening = () => listening ? stopListening() : startListening();
   const note = noteInfo?.note ?? '—';
-  const frequencyText = pitch?.frequency ? `${pitch.frequency.toFixed(1)} Hz` : 'Play a string to begin';
+  const frequencyText = pitch?.frequency ? `${pitch.frequency.toFixed(1)} Hz` : strings.length ? 'Play a string to begin' : 'Play a note to begin';
 
   return <main className={`app ${isDark ? 'theme-dark' : 'theme-light'}`}>
     <div className="ambient ambient-one"/><div className="ambient ambient-two"/>
     <header className="topbar">
       <a className="brand" href="#" aria-label="Stringline home"><span className="brand-mark"><Waves size={19}/></span><span className="brand-copy"><span className="brand-word">stringline<span className="brand-period">.</span></span><span className="brand-caption">THE POCKET-SIZED TUNER</span></span></a>
       <div className="nav-tagline">Find your <em>sound.</em></div>
-      <div className="header-right"><button className="theme-toggle" onClick={() => setIsDark(!isDark)} aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}>{isDark ? <Sun size={17}/> : <Moon size={17}/>}</button></div>
+      <div className="header-right"><button className="theme-toggle" onClick={() => setPreferences({ ...preferences, isDark: !isDark })} aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}>{isDark ? <Sun size={17}/> : <Moon size={17}/>}</button></div>
     </header>
 
     <section className="tuner-card" aria-label="Instrument tuner">
       <div className="card-topline"><div className="instrument-tabs" role="tablist" aria-label="Choose instrument">
-        {INSTRUMENT_TABS.map(({ id, label, Icon }) => <button key={id} className={`instrument-tab ${instrument === id ? 'selected' : ''}`} role="tab" aria-selected={instrument === id} onClick={() => { setInstrument(id); setManualString(null); }}><Icon size={16}/> {label}</button>)}
-      </div><span className="tuning-label"><span className="tuning-led"/> STANDARD TUNING</span></div>
+        {INSTRUMENT_TABS.map(({ id, label, Icon }) => <button key={id} className={`instrument-tab ${instrument === id ? 'selected' : ''}`} role="tab" aria-selected={instrument === id} onClick={() => setPreferences({ ...preferences, instrument: id })}><Icon size={16}/> {label}</button>)}
+      </div>
+        <label className="tuning-picker">
+          <span>Tuning</span>
+          <select value={tuning.name} aria-describedby="tuning-hint" onChange={event => selectTuning(event.target.value)}>
+            {config.tunings.map(({ name }) => <option key={name}>{name}</option>)}
+          </select>
+          <ChevronDown size={14} aria-hidden="true"/>
+        </label>
+      </div>
+
+      <p id="tuning-hint" className="tuning-hint">
+        {strings.length ? <>Tuning missing from the list? <button onClick={() => selectTuning('Chromatic')}>Use Chromatic</button> to tune any note.</> : 'Play one note at a time to see the nearest note and how far off you are.'}
+      </p>
 
       <div className="tuning-display">
         <div className="note-column"><span className="current-note-label">{selectedTarget ? 'STRING TARGET' : 'CURRENT NOTE'}</span><div className={`note-display ${noteInfo ? 'detected' : ''}`}>{note}<span className="note-octave">{noteInfo?.octave ?? ''}</span></div><div className="frequency"><span className="frequency-marker"/>{frequencyText}</div></div>
@@ -336,16 +317,18 @@ export default function App() {
         <div className="cents-readout"><span className="cents-number">{centsLabel}</span><span className="cents-caption">CENTS</span></div>
       </div>
 
-      <div className="strings-heading"><span>YOUR STRINGS</span><span className="standard-chip"><Check size={11}/> {config.strings.map(string => string.note).join(' ')}</span><span className="heading-rule"/><button className="help-button" title="Play a single string and follow the meter. Green means you're in tune."><CircleHelp size={15}/></button></div>
-      <div className={`strings-grid strings-${config.strings.length}`}>
-        {config.strings.map((string) => {
-          const selected = selectedTarget?.label === string.label;
-          const okay = selected && noteInfo && Math.abs(noteInfo.cents) <= 2;
-          return <button key={string.label} className={`string-card ${selected ? 'string-selected' : ''} ${okay ? 'string-good' : ''} ${playingString === string.label ? 'string-playing' : ''}`} onClick={() => chooseString(string)} aria-label={`Select string ${string.label}, ${string.note}${string.octave}, and play its reference tone`}>
-            <span className="string-number">{string.label}</span><span className="string-sound"><Volume2 size={11}/></span><span className="string-note">{string.note}<sub>{string.octave}</sub></span><span className="string-hz">{frequencyFor(string.note, string.octave).toFixed(1)} Hz</span><span className="string-indicator">{okay ? <Check size={11}/> : '·'}</span>
-          </button>;
-        })}
-      </div>
+      {strings.length > 0 && <>
+        <div className="strings-heading"><span>YOUR STRINGS</span><span className="standard-chip"><Check size={11}/> {strings.map(string => string.note).join(' ')}</span><span className="heading-rule"/><button className="help-button" title="Play a single string and follow the meter. Green means you're in tune."><CircleHelp size={15}/></button></div>
+        <div className={`strings-grid strings-${strings.length}`}>
+          {strings.map((string) => {
+            const selected = selectedTarget?.label === string.label;
+            const okay = selected && noteInfo && Math.abs(noteInfo.cents) <= 2;
+            return <button key={string.label} className={`string-card ${selected ? 'string-selected' : ''} ${okay ? 'string-good' : ''} ${playingString === string.label ? 'string-playing' : ''}`} onClick={() => chooseString(string)} aria-label={`Select string ${string.label}, ${string.note}${string.octave}, and play its reference tone`}>
+              <span className="string-number">{string.label}</span><span className="string-sound"><Volume2 size={11}/></span><span className="string-note">{string.note}<sub>{string.octave}</sub></span><span className="string-hz">{string.frequency.toFixed(1)} Hz</span><span className="string-indicator">{okay ? <Check size={11}/> : '·'}</span>
+            </button>;
+          })}
+        </div>
+      </>}
 
       <div className="card-bottom"><div className="mic-select-wrap"><button className="mic-select" onClick={() => setShowInputs(!showInputs)}><span className="mic-icon"><Headphones size={15}/></span><span className="mic-name">{inputName}</span><ChevronDown size={14} className={showInputs ? 'chevron-up' : ''}/></button>{showInputs && <div className="input-menu">{inputs.length ? inputs.map((input, index) => <button key={input.deviceId || index} onClick={() => { setSelectedInput(input.deviceId); setInputName(input.label || `Microphone ${index + 1}`); setShowInputs(false); if (listening) startListening(input.deviceId); }}><span>{input.label || `Microphone ${index + 1}`}</span>{selectedInput === input.deviceId && <Check size={14}/>}</button>) : <div className="input-empty">Start the tuner to detect microphones.</div>}</div>}</div>
         {listening ? <div className="status-caption"><span className="status-led status-on"/>MICROPHONE ACTIVE</div> : <span className="start-pointer" aria-hidden="true"><span>CLICK TO START</span><svg viewBox="0 0 76 36" focusable="false"><path d="M3 23 Q27 5 52 15 L48 5 L73 19 L49 32 L53 23 Q28 15 3 30 Z"/></svg></span>}
@@ -361,8 +344,8 @@ export default function App() {
       <details>
         <summary>How to tune a guitar</summary>
         <ol>
-          <li>Choose Guitar and select Start tuning. Allow microphone access when prompted.</li>
-          <li>Pluck one string at a time. Standard tuning is E, A, D, G, B, E from lowest to highest.</li>
+          <li>Choose Guitar, pick a tuning, then select Start tuning. Allow microphone access when prompted.</li>
+          <li>Pluck one string at a time. The cards show the tuning from lowest to highest. For any other tuning, choose Chromatic to see the nearest note without string targets.</li>
           <li>Turn the tuning peg until the meter centers and the string is in tune.</li>
         </ol>
       </details>

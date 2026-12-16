@@ -1,6 +1,6 @@
 # Stringline
 
-A browser-based tuner for guitar, bass, ukulele, and mandolin. It uses the browser microphone, detects pitch locally, and can play a plucked reference tone for each standard-tuning string.
+A browser-based tuner for guitar, bass, ukulele, and mandolin. It uses the browser microphone, detects pitch locally, and can play a plucked reference tone for each string. Guitar presets include Standard, ½ step down, Drop D, Drop C, Open D, DADGAD, Open C (CGCGCE), and Open C (CGCEGC). Chromatic mode on any instrument shows the nearest note without string targets.
 
 ## Run locally
 
