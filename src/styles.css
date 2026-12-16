@@ -39,3 +39,10 @@
 .tuner-ad{max-width:680px;margin:20px auto 0;position:relative;z-index:1;text-align:center}.tuner-ad-label{display:block;color:var(--muted);font-size:9px;letter-spacing:1px;margin-bottom:6px}.tuner-ad .adsbygoogle{min-height:90px}
 
 .footer a{color:var(--muted);text-decoration:underline;text-underline-offset:3px;font-size:10px;letter-spacing:0}
+
+.start-pointer{display:flex;flex:0 0 78px;flex-direction:column;align-items:center;justify-content:center;color:var(--accent);line-height:1;pointer-events:none}
+.start-pointer>span{font-size:7px;font-weight:800;letter-spacing:1px;white-space:nowrap}
+.start-pointer svg{display:block;width:72px;height:32px;overflow:visible;fill:var(--accent);filter:drop-shadow(0 0 5px color-mix(in srgb,var(--accent) 35%,transparent));animation:point-at-start 1.4s ease-in-out 3}
+@keyframes point-at-start{0%,100%{transform:translateX(-2px)}50%{transform:translateX(3px)}}
+@media(max-width:620px){.start-pointer{flex-basis:49px}.start-pointer svg{width:47px;height:25px}.start-pointer>span{font-size:5px;letter-spacing:.45px}}
+@media(prefers-reduced-motion:reduce){.start-pointer svg{animation:none}}
