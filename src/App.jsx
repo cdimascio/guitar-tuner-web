@@ -289,7 +289,7 @@ export default function App() {
   return <main className={`app ${isDark ? 'theme-dark' : 'theme-light'}`}>
     <div className="ambient ambient-one"/><div className="ambient ambient-two"/>
     <header className="topbar">
-      <a className="brand" href="#" aria-label="Stringline home"><span className="brand-mark"><Waves size={19}/></span><span className="brand-copy"><span className="brand-word">stringline<span className="brand-period">.</span></span><span className="brand-caption">THE POCKET-SIZED TUNER</span></span></a>
+      <a className="brand" href="/tuner/" aria-label="Stringline home"><span className="brand-mark"><Waves size={19}/></span><span className="brand-copy"><span className="brand-word">stringline<span className="brand-period">.</span></span><span className="brand-caption">THE POCKET-SIZED TUNER</span></span></a>
       <div className="nav-tagline">Find your <em>sound.</em></div>
       <div className="header-right"><button className="theme-toggle" onClick={() => setPreferences({ ...preferences, isDark: !isDark })} aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}>{isDark ? <Sun size={17}/> : <Moon size={17}/>}</button></div>
     </header>
@@ -337,7 +337,6 @@ export default function App() {
       {permissionError && <div className="permission-error" role="alert">{permissionError}</div>}
     </section>
 
-    <TunerAd />
     <section className="tuner-guide" aria-labelledby="tuner-guide-title">
       <h1 id="tuner-guide-title">Free online guitar and bass tuner</h1>
       <p>Stringline tunes guitar, bass, ukulele, and mandolin in your browser. Use your microphone to find the pitch or select a string to hear its reference tone.</p>
@@ -351,6 +350,8 @@ export default function App() {
       </details>
     </section>
 
-    <footer className="footer"><span>MADE FOR THE LOVE OF THE NOTE</span><span className="footer-center"><span>♪</span> TUNE IN · PLAY ON <span>♪</span></span><a href="/tuner/privacy.html">Privacy</a></footer>
+    <TunerAd />
+
+    <footer className="footer"><span>MADE FOR THE LOVE OF THE NOTE</span><nav aria-label="Footer"><a href="/">Ravello home</a><a href="/tuner/privacy.html">Privacy</a></nav></footer>
   </main>;
 }

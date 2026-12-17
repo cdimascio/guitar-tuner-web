@@ -41,17 +41,17 @@ jobs:
         env:
           SITE_BUCKET_NAME: ${{ vars.SITE_BUCKET_NAME }}
         run: |
-          aws s3 sync dist/ "s3://${SITE_BUCKET_NAME}/" \
+          aws s3 sync dist/ "s3://${SITE_BUCKET_NAME}/tuner/" \
             --delete \
             --exclude "index.html" \
             --exclude "favicon.svg" \
             --exclude "privacy.html" \
             --cache-control "public,max-age=31536000,immutable"
-          aws s3 cp dist/index.html "s3://${SITE_BUCKET_NAME}/index.html" \
+          aws s3 cp dist/index.html "s3://${SITE_BUCKET_NAME}/tuner/index.html" \
             --content-type "text/html; charset=utf-8" \
             --cache-control "no-cache,no-store,must-revalidate"
-          aws s3 cp dist/privacy.html "s3://$SITE_BUCKET_NAME/privacy.html" --content-type "text/html; charset=utf-8" --cache-control "no-cache"
-          aws s3 cp dist/favicon.svg "s3://${SITE_BUCKET_NAME}/favicon.svg" \
+          aws s3 cp dist/privacy.html "s3://${SITE_BUCKET_NAME}/tuner/privacy.html" --content-type "text/html; charset=utf-8" --cache-control "no-cache"
+          aws s3 cp dist/favicon.svg "s3://${SITE_BUCKET_NAME}/tuner/favicon.svg" \
             --content-type "image/svg+xml" \
             --cache-control "public,max-age=3600"
 
