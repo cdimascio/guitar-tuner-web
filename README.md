@@ -17,6 +17,23 @@ Create a production bundle with:
 npm run build
 ```
 
+## Tuning library
+
+Run `npm test`, then `npm run build` and `npm run preview -- --port 4173`. Open [Stringline](http://localhost:4173/tuner/) or [the CGCEGC guide](http://localhost:4173/tuner/cgcegc/). Local previews keep sharing on the preview origin and skip GA4.
+
+The home page starts with Standard guitar at A4 = 440 Hz. The home lesson introduces standard tuning and links to the full guide. Saved settings take priority over defaults. A guide URL overrides the active preset. Chromatic works across instruments and retains the current instrument. Shared links select the preset only, leaving the recipient’s calibration and theme intact.
+
+- Keep pitches and ordering in `src/tuning.js`. Add route mappings in `src/pages.js`, lessons in `src/guides.js` and independent fixtures in `test/music.test.js`. Chord positions run from string six to one.
+- The native selector and ordinary links use one history controller. The audio hook keeps the same stream across presets and swaps analysis nodes only when buffer requirements change. Reference tones use local oscillators and suspend measurement during playback.
+- The prerender step renders the same React tree for each route, writes the sitemap, validates unique metadata and checks links, frequencies and advertising exclusions. The shared distribution also needs the route list in the [companion patch](infra/ravello-routing.patch). See [deployment order](infra/README.md#publishing-the-tuning-library-after-approval).
+- GA4 counts starts, preset choices, reference playback, sharing and calibration changes. Completion fires once per listening session when every preset pitch independently holds within ±2 cents for at least 350 ms across three or more consecutive confident readings. A preset or calibration change clears partial progress. Chromatic, stale readings and reference playback do not qualify. This indicates target coverage and cannot verify both strings of a mandolin course.
+
+### Before any future monetization
+
+Keep the tuner ad-free through review. If approved later, evaluate a single responsive in-flow placement only on a substantial article. On CGCEGC the break after “Getting definition from a low acoustic C” and before “Finding a vocal key with a capo” has prose on both sides. Keep the entire tuning interface, reference table, chord diagrams, navigation, permission messages and error pages clear of ads. Reserve space only when implementing that future placement and check phone layouts for accidental taps and shifts.
+
+Review the entire domain, including existing blog ad placements, empty states and historical content, against [publisher content policies](https://support.google.com/publisherpolicies/answer/11112688), [placement guidance](https://support.google.com/adsense/answer/1346295) and [people-first search guidance](https://developers.google.com/search/docs/fundamentals/creating-helpful-content). New guides alone cannot guarantee approval. Verify deployed status codes, rendered content, canonical URLs and discovery before requesting another review.
+
 ## AWS hosting and automatic deploys
 
 The site is static. The CDK stack in [`infra/`](infra/) creates a private S3 bucket, a CloudFront distribution with Origin Access Control, and a narrowly scoped GitHub Actions OIDC role. GitHub Actions publishes the built files to S3 and invalidates CloudFront after a push to `main` (including a merge to that branch). AWS credentials are short-lived OIDC credentials; no access keys are stored in GitHub.
