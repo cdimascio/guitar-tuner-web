@@ -3,30 +3,14 @@ import { AudioLines, Check, ChevronDown, CircleHelp, Guitar, Headphones, Moon, M
 
 import { INSTRUMENTS, detectPitch, identifyNote, nearestMidi } from './tuning.js';
 
+const useMeterEffect = import.meta.env.SSR ? useEffect : useLayoutEffect;
+
 const INSTRUMENT_TABS = [
   { id: 'guitar', label: 'Guitar', Icon: Guitar },
   { id: 'bass', label: 'Bass', Icon: AudioLines },
   { id: 'ukulele', label: 'Ukulele', Icon: Music2 },
   { id: 'mandolin', label: 'Mandolin', Icon: Waves },
 ];
-function TunerAd() {
-  const adRef = useRef(null);
-  useEffect(() => {
-    if (window.location.hostname !== 'ravello.rocks' || !adRef.current || adRef.current.dataset.requested) return;
-    adRef.current.dataset.requested = 'true';
-    if (!document.querySelector('script[data-stringline-adsense]')) {
-      const script = document.createElement('script');
-      script.async = true;
-      script.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3550462089051925';
-      script.crossOrigin = 'anonymous';
-      script.dataset.stringlineAdsense = 'true';
-      document.head.appendChild(script);
-    }
-    try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (error) { console.warn('AdSense could not initialize', error); }
-  }, []);
-  return <aside className="tuner-ad" aria-label="Advertisement"><span className="tuner-ad-label">Advertisement</span><ins ref={adRef} className="adsbygoogle" style={{ display: 'block' }} data-ad-client="ca-pub-3550462089051925" data-ad-slot="2043412541" data-ad-format="auto" data-full-width-responsive="true" /></aside>;
-}
-
 function Meter({ cents = 0, active, inTune, held }) {
   const angle = Math.max(-50, Math.min(50, cents * 1.25));
   const ticks = Array.from({ length: 21 }, (_, i) => {
@@ -213,7 +197,7 @@ export default function App() {
 
   useEffect(() => () => { stopReference(); stopListening(); }, [stopListening, stopReference]);
   useEffect(() => { if (listening) startListening(selectedInput); }, [instrument]);
-  useLayoutEffect(() => {
+  useMeterEffect(() => {
     // Update the running detector without reopening the microphone.
     rangeRef.current = range;
     stopReference();
@@ -349,8 +333,6 @@ export default function App() {
         </ol>
       </details>
     </section>
-
-    <TunerAd />
 
     <footer className="footer"><span>MADE FOR THE LOVE OF THE NOTE</span><nav aria-label="Footer"><a href="/">Ravello home</a><a href="/tuner/privacy.html">Privacy</a></nav></footer>
   </main>;
