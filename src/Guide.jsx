@@ -42,6 +42,32 @@ function Targets({ strings, a4, instrument, playingString, chooseString }) {
   </table>;
 }
 
+function EarCheck({ strings, instrument }) {
+  if (!strings.length) return <section>
+    <h2>Test a bend in two passes</h2>
+    <p>In standard guitar tuning, play the B string at fret 10 (A4), then at fret 12 (B4). Listen to the second note until you can sing it back. Return to fret 10 and bend up to that B without watching the display.</p>
+    <p>Now check the meter. A centered A♯ is still a semitone short. Once B appears, use cents to fine-tune the bend. Release it and check whether the original A returns to pitch.</p>
+  </section>;
+  const unit = instrument === 'mandolin' ? 'course' : 'string';
+  return <section>
+    <h2>Check adjacent {unit}s by ear</h2>
+    <p>First tune each open {unit} to the reference above. Then play each pair below together. Listen for a pulsing sound that slows as the two pitches converge.</p>
+    <table className="ear-check">
+      <thead><tr><th>Fret this {unit}</th><th>Fret</th><th>Match open {unit}</th></tr></thead>
+      <tbody>{strings.slice(1).map((next, i) => {
+        const previous = strings[i];
+        // Re-entrant ukulele tuning starts with a higher fourth string.
+        const [low, high] = previous.midi < next.midi ? [previous, next] : [next, previous];
+        return <tr key={i}><th scope="row">{low.label} · {low.note}{low.octave}</th>
+          <td>{high.midi - low.midi}</td><td>{high.label} · {high.note}{high.octave}</td></tr>;
+      })}</tbody>
+    </table>
+    <p>{instrument === 'ukulele' ? 'The first two checks both start on string 3. The high G on string 4 sits above C, so it is the open note to match.' :
+      instrument === 'mandolin' ? 'Mute one string in each pair for this check. If the pulse returns when both strings ring, check the two strings within that course separately.' :
+      'If only the fretted note sounds sharp, repeat with a lighter touch just behind the fret. Check the open notes again before adjusting a tuning peg.'}</p>
+  </section>;
+}
+
 export const Guide = memo(function Guide({ page, strings, a4, chooseString, playingString, follow }) {
   const { title, intro, sections, chords, related } = guides[page.slug];
   return <article className="tuner-guide" aria-labelledby="tuner-guide-title">
@@ -64,8 +90,10 @@ export const Guide = memo(function Guide({ page, strings, a4, chooseString, play
             <Diagram key={shape} name={name} shape={shape}/>)}</div>
         </>}
       </section>)}
+    {page.slug && <EarCheck strings={strings} instrument={page.instrument}/>}
     <nav aria-label="Explore tunings">
       <h2>{page.slug ? 'Try another tuning' : 'Tuning library'}</h2>
+      {page.slug && <a href={bySlug[""].path} onClick={event => follow(event, bySlug[""])}>All tuning guides</a>}
       <div className="guide-links">{related.map(slug => {
         const next = bySlug[slug];
         return <a key={slug} href={next.path} onClick={e => follow(e, next)}>
