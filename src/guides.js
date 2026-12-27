@@ -121,7 +121,6 @@ export const guides = {
         'Try C, Csus4, C, then Cadd9. Pick the sixth and fourth strings with your thumb in alternation. Let the second string ring as you play the first-string D in Cadd9. Resolve it to C on the next strong beat.',
         'For a bigger change, play F and G with a straight barre at frets five and seven. Come back through D minor. Its third string sits one fret behind the other five, turning the major third into a minor third. Move that entire minor shape two frets higher for E minor.'],
       ['Getting definition from a low acoustic C',
-        'Stringline creator Carmine DiMascio performs as Ravello, blending acoustic Americana and grunge influences. CGCEGC is one of his primary performance tunings. He plays a Martin 000-28 with a 24.9-inch scale and regularly uses a capo.',
         'Try the low C softly, then with your normal strum. If the pitch bends sharp on the attack, reduce the depth of the pick stroke and listen again. Mute the fourth string while measuring the sixth. Its sympathetic C can keep ringing after the bass dies away.',
         'At a fixed scale length, lowering the same string four semitones leaves about 63% of its original tension. That applies to strings six, two and one here. Check the feel of the treble strings too. Before fitting heavier strings, have a repairer check the nut slots, relief and intonation for the tunings you switch between.'],
       ['Finding a vocal key with a capo',
