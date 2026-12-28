@@ -202,3 +202,30 @@
 #install-steps li+li{margin-top:6px}
 #install-steps li::marker{color:var(--accent)}
 #install-steps p{margin:0;color:var(--muted);font-size:12px}
+
+/* Keep pitch and sharing at the edges, including in the pinned menu layout. */
+.utilities { container-type: inline-size; column-gap: 4px; min-height: 44px }
+.utilities .pitch-reset svg { display: none }
+.offline-status { margin-left: auto }
+.offline-status button { color: var(--muted); white-space: nowrap; min-height: 44px }
+.offline-status button:is(:hover,:focus-visible,[aria-expanded=true]) { color: var(--ink) }
+#offline-help {
+  position: absolute; z-index: 2; top: 100%; left: 50%; transform: translateX(-50%);
+  width: min(290px,100%); margin: 0; padding: 12px 14px; border: 1px solid var(--line);
+  border-radius: 9px; background: var(--surface-raised); color: var(--ink);
+  font-size: 13px; line-height: 1.5; box-shadow: 0 6px 18px #0002;
+}
+@container (max-width: 410px) {
+  .utilities label, .utilities button { font-size: 12px; gap: 4px }
+  .utilities button { padding-inline: 2px }
+  .utilities select { padding-inline: 3px }
+  .utilities .pitch-reset span { display: none }
+  .utilities .pitch-reset svg { display: block }
+  .utilities .pitch-reset { justify-content: center; width: 26px }
+}
+@container (max-width: 335px) {
+  .offline-status ~ .share .share-detail { display: none }
+}
+@container (max-width: 305px) {
+  .pitch-reset ~ .share svg { display: none }
+}

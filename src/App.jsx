@@ -7,6 +7,7 @@ import { useAudio } from './useAudio.js';
 import { ChromaticReference, Tools } from './Tools.jsx';
 import { Guide } from './Guide.jsx';
 import TunerMenu from './TunerMenu.jsx';
+import { useOfflineStatus } from './useOfflineStatus.js';
 import { useTunerMenu } from './useTunerMenu.js';
 
 const INSTRUMENT_TABS = [
@@ -40,6 +41,7 @@ function Meter({ cents = 0, active, inTune, held, unmatched }) {
 
 export default function App({ path = base }) {
   const { page, slug, instrument, tuning, a4, isDark, chooseTab, chooseTuning, follow, calibrate, toggleTheme } = useNavigation(path);
+  const offlineStatus = useOfflineStatus();
   const inputButton = useRef(null);
   const { menuButton, menuOpen, menuClosing, pinnedOnDesktop, menuResizing, setMenuPinned, closeMenu, toggleMenu } = useTunerMenu();
   const [help, setHelp] = useState(false);
@@ -71,7 +73,7 @@ export default function App({ path = base }) {
       <div className="header-right"><button className="theme-toggle" onClick={toggleTheme} aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}>{isDark ? <Sun size={17}/> : <Moon size={17}/>}</button></div>
     </header>
 
-    <TunerMenu {...{page, menuOpen, menuClosing, pinnedOnDesktop, setMenuPinned, closeMenu, follow}}/>
+    <TunerMenu {...{page, offlineStatus, menuOpen, menuClosing, pinnedOnDesktop, setMenuPinned, closeMenu, follow}}/>
 
     <section className="tuner-card" aria-label="Instrument tuner">
       <div className="card-topline"><div className="instrument-tabs" role="group" aria-label="Choose instrument">
@@ -123,7 +125,7 @@ export default function App({ path = base }) {
       {permissionError && <div className="permission-error" role="alert">{permissionError}</div>}
     </section>
 
-    <Tools key={slug} {...{a4,calibrate,slug}}/>
+    <Tools key={slug} {...{a4,calibrate,slug,offlineStatus}}/>
     <Guide {...{page,strings,a4,chooseString,playingString,follow}}/>
 
     <footer className="footer"><span>MADE FOR THE LOVE OF THE NOTE</span><nav aria-label="Footer"><a href="/">Ravello home</a><a href="/tuner/privacy.html">Privacy</a></nav></footer>

@@ -1,5 +1,5 @@
-import { useState, useMemo } from 'react';
-import { Link2, Volume2 } from 'lucide-react';
+import { useState, useMemo, useEffect, useRef } from 'react';
+import { CircleCheck, Link2, RotateCcw, Volume2 } from 'lucide-react';
 import { A4, NOTE_NAMES, referenceNote } from './tuning.js';
 import { bySlug, origin } from './pages.js';
 import { track } from './useNavigation.js';
@@ -20,7 +20,32 @@ export function ChromaticReference({ chooseString, playingString, a4 }) {
   </div>;
 }
 
-export function Tools({ a4, calibrate, slug }) {
+function OfflineStatus({ label }) {
+  const [open, setOpen] = useState(false);
+  const container = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    function dismiss(event) {
+      if (!container.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, [open]);
+
+  return <div className="offline-status" ref={container}
+    onBlur={() => setOpen(false)}
+    onKeyDown={event => { if (event.key === 'Escape') setOpen(false); }}>
+    <button type="button" aria-expanded={open} aria-controls="offline-help"
+      onClick={() => setOpen(value => !value)}>
+      <CircleCheck size={14} aria-hidden="true"/>{label}
+    </button>
+    <p id="offline-help" hidden={!open}>
+      Stringline is saved on this device. You can tune and play reference tones without an internet connection.
+    </p>
+  </div>;
+}
+
+export function Tools({ a4, calibrate, slug, offlineStatus }) {
   const [status, setStatus] = useState('');
 
   const url = (typeof window === 'undefined' ? origin : location.origin) + bySlug[slug].path;
@@ -42,8 +67,11 @@ export function Tools({ a4, calibrate, slug }) {
         {Array.from({ length: 52 }, (_, i) => <option value={415+i} key={i}>{415+i} Hz</option>)}
       </select>
     </label>
-    {a4 !== A4 && <button onClick={() => calibrate(A4)}>Reset</button>}
-    <button className="share" onClick={share} aria-live="polite"><Link2 size={15}/>{status === 'Copied!' ? status : 'Share tuning'}</button>
+    {a4 !== A4 && <button className="pitch-reset" aria-label="Reset concert pitch to 440 Hz" onClick={() => calibrate(A4)}>
+      <RotateCcw size={14} aria-hidden="true"/><span>Reset</span>
+    </button>}
+    {offlineStatus && <OfflineStatus label={offlineStatus}/>}
+    <button className="share" onClick={share} aria-live="polite"><Link2 size={15} aria-hidden="true"/>{status === 'Copied!' ? status : <span>Share<span className="share-detail"> tuning</span></span>}</button>
     {status === 'manual' && <input aria-label="Copy tuning link" readOnly value={url} onFocus={e => e.target.select()}/>}
   </div>;
 }

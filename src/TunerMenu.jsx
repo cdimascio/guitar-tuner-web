@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { ChevronDown, Download, Pin, PinOff, Waves, X } from 'lucide-react';
 import { bySlug, pages } from './pages.js';
 import { createInstaller, installSteps } from './install.js';
@@ -30,15 +30,7 @@ function InstallApp() {
   </>;
 }
 
-export default function TunerMenu({ page, menuOpen, menuClosing, pinnedOnDesktop, setMenuPinned, closeMenu, follow }) {
-  const [offlineReady, setOfflineReady] = useState(false);
-  useEffect(() => {
-    if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
-    navigator.serviceWorker.ready.then(registration => {
-      if (registration.scope === location.origin + '/tuner/') setOfflineReady(true);
-    });
-  }, []);
-
+export default function TunerMenu({ page, offlineStatus, menuOpen, menuClosing, pinnedOnDesktop, setMenuPinned, closeMenu, follow }) {
   const guitarPages = pages.filter(item => item.instrument === 'guitar');
   const instrumentPages = pages.filter(item => item.instrument && item.instrument !== 'guitar');
 
@@ -57,7 +49,7 @@ export default function TunerMenu({ page, menuOpen, menuClosing, pinnedOnDesktop
       </div>
       <nav className="menu-links" aria-label="Tuner links">
         <a className={!page.slug ? 'active' : ''} href="/tuner/" onClick={event => { if (!pinnedOnDesktop) closeMenu(); follow(event, bySlug['']); }}>Stringline tuner</a>
-        {offlineReady && <p className="offline-ready" role="status">Ready offline</p>}
+        {offlineStatus && <p className="offline-ready" role="status">{offlineStatus}</p>}
         <InstallApp/>
         <h2>Guitar tunings</h2>
         {guitarPages.map(item => <a key={item.slug} className={page.slug === item.slug ? 'active' : ''} href={item.path} onClick={event => { if (!pinnedOnDesktop) closeMenu(); follow(event, item); }}>{item.label}</a>)}
