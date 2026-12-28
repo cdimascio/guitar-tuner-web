@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFile, writeFile, mkdir, mkdtemp, rm, access, readdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -67,3 +68,21 @@ try {
 } finally {
   await rm(temp, { recursive: true, force: true });
 }
+
+// Include every preset, even if the first visit is a deep link.
+const files = {};
+const manifest = JSON.parse(await readFile('dist/manifest.webmanifest', 'utf8'));
+const paths = [
+  ...pages.map(page => page.path),
+  ...['privacy.html', 'favicon.svg', 'manifest.webmanifest', 'stringline-180.png',
+    ...manifest.icons.map(icon => icon.src)].map(file => base + file),
+  ...(await readdir('dist/assets')).sort().map(file => base + 'assets/' + file),
+];
+for (const path of paths) {
+  const file = path.slice(base.length) + (path.endsWith('/') ? 'index.html' : '');
+  const hash = createHash('sha256').update(await readFile('dist/' + file)).digest('base64');
+  files[path] = 'sha256-' + hash;
+}
+const worker = (await readFile('src/sw.js', 'utf8')).replace('__PRECACHE__', JSON.stringify(files));
+const version = createHash('sha256').update(worker).digest('hex').slice(0, 20);
+await writeFile('dist/sw.js', worker.replace('__VERSION__', version));

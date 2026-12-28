@@ -11,7 +11,7 @@ function serveTuner(server, dev) {
     if (uri !== '/tuner' && !uri.startsWith('/tuner/')) return next();
     const path = uri.replace(/\/index\.html$|\/?$/, '/');
     if (!routes.has(path)) {
-      if (/^\/tuner\/(assets\/[\w.-]+|favicon\.svg|social-card\.png|privacy\.html|sitemap\.xml)$/.test(uri)
+      if (/^\/tuner\/(assets\/[\w.-]+|sw\.js|manifest\.webmanifest|stringline-(180|192|512)\.png|favicon\.svg|social-card\.png|privacy\.html|sitemap\.xml)$/.test(uri)
         || (dev && /^\/tuner\/(@|src\/|node_modules\/)/.test(uri))) return next();
       res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end('<!doctype html><title>Tuning not found</title><h1>Tuning not found</h1><a href="/tuner/">Explore Stringline tunings</a>');

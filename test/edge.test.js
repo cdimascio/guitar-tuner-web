@@ -10,7 +10,7 @@ const patch = await readFile(new URL('../infra/ravello-routing.patch', import.me
 const source = patch.split('+++ b/infra/tuner-request.js\n')[1].split('\ndiff --git')[0]
   .split('\n').filter(line => line.startsWith('+')).map(line => line.slice(1)).join('\n');
 const handler = runInNewContext(source + '\nhandler');
-const assetPaths = ['assets/index-2M_2.js', 'assets/index-8.css', 'favicon.svg', 'social-card.png', 'privacy.html', 'sitemap.xml'];
+const assetPaths = ['sw.js', 'manifest.webmanifest', 'stringline-180.png', 'stringline-192.png', 'stringline-512.png', 'assets/index-2M_2.js', 'assets/index-8.css', 'favicon.svg', 'social-card.png', 'privacy.html', 'sitemap.xml'];
 const invalid = ['unknown', 'unknown/', 'unknown/index.html', 'drop-d/extra/', 'BASS/', 'bass//', 'bass.html', 'privacy', '%62ass/', 'assets/missing/'];
 const aliases = path => [path.slice(0, -1), path + 'index.html'];
 

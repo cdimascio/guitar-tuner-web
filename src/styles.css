@@ -190,3 +190,5 @@
 .tuner-guide .ear-check :is(th,td):last-child { width: auto; text-align: right }
 .tuner-guide .ear-check { margin-top: 14px; margin-bottom: 14px }
 
+
+.menu-links .offline-ready{margin:4px 10px;color:var(--accent);font-size:12px}

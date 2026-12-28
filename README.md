@@ -17,6 +17,14 @@ Create a production bundle with:
 npm run build
 ```
 
+## Install and use offline
+
+Open Stringline online and look for **Ready offline** in the tuner menu. In iPhone Safari choose **Share → Add to Home Screen**. In Android Chrome choose **Add to Home screen → Install**. Open the installed app once online and check the menu there too, since it may have separate storage. Installation is optional for offline use in the browser.
+
+The production build saves all tuning guides, local audio code and app assets together. Offline, system fonts can replace the web fonts. Clearing site data or browser storage eviction can remove the download. Reopen online to restore it. Updates activate after all old tuner windows close.
+
+Test with `npm run build` and `npm run preview` on localhost. The dev server skips registration. See [production routing](infra/README.md#enabling-offline-startup-on-an-existing-tuner-deployment) before publishing.
+
 ## Tuning library
 
 Run `npm test`, then `npm run build` and `npm run preview -- --port 4173`. Open [Stringline](http://localhost:4173/tuner/) or [the CGCEGC guide](http://localhost:4173/tuner/cgcegc/). Local previews keep sharing on the preview origin and skip GA4.

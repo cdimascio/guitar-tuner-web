@@ -1,0 +1,15 @@
+{
+  "id": "/tuner/",
+  "name": "Stringline Tuner",
+  "short_name": "Stringline",
+  "description": "Tune guitar, bass, ukulele and mandolin by microphone or reference tone, even offline.",
+  "start_url": "/tuner/",
+  "scope": "/tuner/",
+  "display": "standalone",
+  "background_color": "#10110f",
+  "theme_color": "#10110f",
+  "icons": [
+    { "src": "stringline-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "stringline-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
