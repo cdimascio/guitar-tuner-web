@@ -192,3 +192,13 @@
 
 
 .menu-links .offline-ready{margin:4px 10px;color:var(--accent);font-size:12px}
+.install-app{display:flex;align-items:center;gap:8px;margin-top:6px;padding:0 10px;min-height:44px;border:1px solid var(--line);border-radius:7px;background:var(--surface-raised);color:var(--ink);cursor:pointer;font:600 13px 'DM Sans',sans-serif}
+.install-app:hover,.install-app[aria-expanded=true]{background:var(--surface-hover)}
+.install-app svg:first-child{color:var(--accent)}
+.install-app svg+svg{margin-left:auto;color:var(--muted)}
+.install-app[aria-expanded=true] svg+svg{transform:rotate(180deg)}
+#install-steps{padding:0 10px;font-size:13px;line-height:1.5}
+#install-steps ol{padding-left:17px;margin:12px 0 8px}
+#install-steps li+li{margin-top:6px}
+#install-steps li::marker{color:var(--accent)}
+#install-steps p{margin:0;color:var(--muted);font-size:12px}
