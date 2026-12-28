@@ -1,11 +1,13 @@
 import { useMemo, useState, useRef } from 'react';
-import { AudioLines, Check, ChevronDown, CircleHelp, Guitar, Headphones, Moon, Music2, Sun, Volume2, Waves } from 'lucide-react';
+import { AudioLines, Check, ChevronDown, CircleHelp, Guitar, Headphones, Menu, Moon, Music2, Sun, Volume2, Waves } from 'lucide-react';
 import { INSTRUMENTS, calibrated, identifyNote } from './tuning.js';
 import { bySlug, base } from './pages.js';
 import { track, useNavigation } from './useNavigation.js';
 import { useAudio } from './useAudio.js';
 import { ChromaticReference, Tools } from './Tools.jsx';
 import { Guide } from './Guide.jsx';
+import TunerMenu from './TunerMenu.jsx';
+import { useTunerMenu } from './useTunerMenu.js';
 
 const INSTRUMENT_TABS = [
   { id: 'guitar', label: 'Guitar', Icon: Guitar },
@@ -39,6 +41,7 @@ function Meter({ cents = 0, active, inTune, held, unmatched }) {
 export default function App({ path = base }) {
   const { page, slug, instrument, tuning, a4, isDark, chooseTab, chooseTuning, follow, calibrate, toggleTheme } = useNavigation(path);
   const inputButton = useRef(null);
+  const { menuButton, menuOpen, menuClosing, pinnedOnDesktop, menuResizing, setMenuPinned, closeMenu, toggleMenu } = useTunerMenu();
   const [help, setHelp] = useState(false);
   const config = INSTRUMENTS[instrument];
   const strings = useMemo(() => calibrated(tuning.strings, a4), [tuning, a4]);
@@ -57,13 +60,18 @@ export default function App({ path = base }) {
   const direction = unmatched ? 'check string' : pitch?.held ? 'last note held' : inTune ? 'in tune' : activeCents < 0 ? 'tune up' : 'tune down';
   const frequencyText = pitch?.frequency ? `${pitch.frequency.toFixed(1)} Hz` : selectedTarget ? `${selectedTarget.frequency.toFixed(1)} Hz` : strings.length ? 'Play a string to begin' : 'Play a note to begin';
 
-  return <main className={`app ${isDark ? 'theme-dark' : 'theme-light'}`}>
+  return <main className={`app ${isDark ? 'theme-dark' : 'theme-light'} ${menuOpen && pinnedOnDesktop ? 'menu-pinned' : ''} ${menuResizing ? 'menu-resizing' : ''}`}>
     <div className="ambient ambient-one"/><div className="ambient ambient-two"/>
     <header className="topbar">
-      <a className="brand" href="/tuner/" onClick={e => follow(e, bySlug[''])} aria-label="Stringline home"><span className="brand-mark"><Waves size={19}/></span><span className="brand-copy"><span className="brand-word">stringline<span className="brand-period">.</span></span><span className="brand-caption">THE POCKET-SIZED TUNER</span></span></a>
+      <div className="header-left">
+        <button ref={menuButton} className="menu-button" aria-label={menuOpen ? 'Close tuner menu' : 'Open tuner menu'} aria-expanded={menuOpen} aria-controls="tuner-menu" onClick={toggleMenu}><Menu size={20}/></button>
+        <a className="brand" href="/tuner/" onClick={e => follow(e, bySlug[''])} aria-label="Stringline home"><span className="brand-copy"><span className="brand-word">stringline<span className="brand-period">.</span></span><span className="brand-caption">THE POCKET-SIZED TUNER</span></span></a>
+      </div>
       <div className="nav-tagline">Find your <em>sound.</em></div>
       <div className="header-right"><button className="theme-toggle" onClick={toggleTheme} aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}>{isDark ? <Sun size={17}/> : <Moon size={17}/>}</button></div>
     </header>
+
+    <TunerMenu {...{page, menuOpen, menuClosing, pinnedOnDesktop, setMenuPinned, closeMenu, follow}}/>
 
     <section className="tuner-card" aria-label="Instrument tuner">
       <div className="card-topline"><div className="instrument-tabs" role="group" aria-label="Choose instrument">
