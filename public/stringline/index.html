@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stringline — Guitar Tuner &amp; Metronome for iPhone</title>
+<meta name="description" content="Tune guitar, bass, ukulele or mandolin and practice with a tap-tempo metronome. Discover Stringline for iPhone or try the free tuner in your browser.">
+<link rel="canonical" href="https://ravello.rocks/tuner/stringline/">
+<link rel="icon" href="/tuner/favicon.svg">
+<meta property="og:title" content="Stringline — Guitar Tuner &amp; Metronome for iPhone">
+<meta property="og:description" content="Tune up. Lock in. From the first string to the final beat, all on your iPhone.">
+<meta property="og:image" content="https://ravello.rocks/tuner/stringline-512.png">
+<meta property="og:url" content="https://ravello.rocks/tuner/stringline/">
+<meta property="og:type" content="website">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--mint:#68f1c6;--line:#263337;--soft:#b1c1c8}
+body{margin:0;background:#090f14;color:#f5faf9;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+a{color:inherit;text-decoration:none}
+a:hover,summary:hover{color:var(--mint)}
+header,footer,section{width:min(1140px,88%);margin:auto}
+header,footer,nav,.brand,.action{display:flex;align-items:center}
+header,footer{justify-content:space-between}
+header{height:90px}
+.brand{gap:10px;font-size:25px;font-weight:700;letter-spacing:-1.2px}
+nav,footer{gap:30px;font-size:15px;font-weight:500}
+nav a:last-child{border:1px solid #47605e;border-radius:32px;padding:9px 19px}
+main{overflow:hidden}
+.hero{min-height:clamp(630px,53vw,755px);display:grid;grid-template-columns:49% 51%;align-items:center;padding-bottom:45px}
+.kicker{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:2px;font-weight:650;text-transform:uppercase;color:var(--mint)}
+.kicker:before{content:"";width:26px;height:2px;background:currentColor}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{line-height:1.02;letter-spacing:-.062em}
+h1{font-size:clamp(76px,8.1vw,112px);margin:24px 0}
+em{font-style:normal;color:var(--mint)}
+p{color:var(--soft)}
+.intro{font-size:clamp(18px,1.52vw,21px);max-width:420px}
+.action{display:inline-flex;gap:22px;background:var(--mint);color:#081a18;padding:16px 24px;border-radius:40px;margin:32px 0 18px;font-weight:650}
+.action:hover{background:#a1ffdf;color:#081a18}
+small{display:flex;gap:8px;align-items:center;color:var(--soft);font-size:14px}
+small:before{content:"";width:8px;height:14px;border:1.5px solid;border-radius:3px}
+.stage{position:relative;isolation:isolate;aspect-ratio:1}
+.stage:before{content:"";position:absolute;inset:-30%;background:radial-gradient(ellipse at 45% 50%,#16594caa,transparent 52%),radial-gradient(ellipse at 68% 60%,#37366688,transparent 44%);z-index:-2}
+.strings{position:absolute;width:168%;left:-32%;top:0;height:100%;z-index:-1}
+.phone{display:block;width:46%;border:5px solid #050708;outline:1px solid #697579;border-radius:15% / 7%;box-shadow:0 0 0 3px #2e373d,0 26px 48px #0009}
+.stage img{position:absolute;top:0;left:7%;transform:rotate(-7deg)}
+.stage .behind{width:41%;left:53%;top:9%;transform:rotate(10deg)}
+.explore,.plans{border-top:1px solid var(--line);padding:94px 0}
+h2{font-size:clamp(40px,5vw,66px);margin:18px 0 44px}
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+article{background:linear-gradient(150deg,var(--tint),#11191f 74%);border:1px solid #ffffff12;border-radius:28px;overflow:hidden;padding:32px 28px 0}
+article:first-child{--tint:#12332f}
+article:nth-child(2){--tint:#39212e}
+article:last-child{--tint:#29253d}
+h3{font-size:28px;letter-spacing:-1px}
+article p{margin:14px 0 26px;min-height:7.75em;color:#d2dcdf}
+.crop{height:clamp(235px,25vw,340px);overflow:hidden;padding-top:4px;margin:0 -20px}
+.crop img{width:76%;margin:auto;max-width:264px}
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7%}
+.plans h2{margin-bottom:14px}
+details{border-bottom:1px solid var(--line);padding:21px 0}
+summary{cursor:pointer;list-style:none;font-size:19px;font-weight:600}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";float:right;color:var(--mint)}
+details[open] summary:after{content:"−"}
+details p{margin-top:12px}
+footer{padding:32px 0;border-top:1px solid var(--line);flex-wrap:wrap;color:var(--soft)}
+footer span{margin-right:auto}
+@media(max-width:960px){
+.gallery{gap:12px}article{padding:24px 17px 0}article p{min-height:10em}
+h3{font-size:23px}.intro{max-width:90%}.hero{min-height:560px}
+}
+@media(max-width:760px){
+header{height:72px}.brand{font-size:22px}nav a:not(:last-child){display:none}
+nav a:last-child{font-size:13px;padding:8px 14px}
+.hero,.plans,.gallery{display:block}
+.hero{padding:48px 0 55px;text-align:center}
+.kicker,small{justify-content:center}
+h1{font-size:clamp(62px,16vw,84px);margin:18px 0}
+.intro{margin:auto;max-width:380px;font-size:17px}
+.action{margin:24px 0 14px;padding:14px 22px}
+.stage{max-width:445px;margin:54px auto 0}
+.explore,.plans{padding:58px 0}
+h2{text-align:center;margin-bottom:30px}
+article{max-width:430px;margin:18px auto;padding:28px 26px 0}
+article p{min-height:0}.crop{height:310px}
+.plans>div:first-child{text-align:center;margin-bottom:14px}
+footer{gap:16px;font-size:14px}
+}
+</style>
+</head>
+<body>
+<header>
+<a class="brand" href="#top" aria-label="Stringline home">
+<svg width="30" height="32" viewBox="0 0 30 32" fill="none" stroke="#68f1c6" stroke-width="3" stroke-linecap="round" aria-hidden="true">
+<path d="M3 13v6m6-11v16m6-22v28m6-20v12m6-9v6"/></svg>Stringline</a>
+<nav><a href="#features">Features</a><a href="#pro">Free &amp; Pro</a><a href="/tuner/">Web tuner ↗</a></nav>
+</header>
+<main id="top">
+<section class="hero">
+<div>
+<div class="kicker">Guitar tuner &amp; metronome</div>
+<h1>Tune up.<br><em>Lock in.</em></h1>
+<p class="intro">See when each string is in tune. Tap in a tempo and play along. Stringline brings both tools together on your iPhone.</p>
+<a class="action" href="/tuner/">Try the free web tuner <span aria-hidden="true">→</span></a>
+<small>Coming soon to iPhone</small>
+</div>
+<div class="stage">
+<svg class="strings" viewBox="0 0 1000 580" preserveAspectRatio="none" fill="none" aria-hidden="true">
+<defs>
+<linearGradient id="fade"><stop stop-color="#68f1c6" stop-opacity="0"/><stop offset=".28" stop-color="#68f1c6"/><stop offset=".75" stop-color="#9c91ff"/><stop offset="1" stop-color="#9c91ff" stop-opacity="0"/></linearGradient>
+<path id="wave" d="M0 310C240 310 220 60 460 300S740 480 1000 170"/>
+</defs>
+<g stroke="url(#fade)" opacity=".42">
+<use href="#wave" transform="rotate(-9 500 300)"/>
+<use href="#wave" transform="rotate(-7.5 500 300)"/>
+<use href="#wave" transform="rotate(-6 500 300)"/>
+<use href="#wave" transform="rotate(-4.5 500 300)"/>
+<use href="#wave" transform="rotate(-3 500 300)"/>
+<use href="#wave" transform="rotate(-1.5 500 300)"/>
+<use href="#wave" transform="rotate(0 500 300)"/>
+<use href="#wave" transform="rotate(1.5 500 300)"/>
+<use href="#wave" transform="rotate(3 500 300)"/>
+<use href="#wave" transform="rotate(4.5 500 300)"/>
+<use href="#wave" transform="rotate(6 500 300)"/>
+<use href="#wave" transform="rotate(7.5 500 300)"/>
+<use href="#wave" transform="rotate(9 500 300)"/>
+<use href="#wave" transform="rotate(10.5 500 300)"/>
+</g>
+</svg>
+<img class="phone behind" src="/tuner/assets/iphone-beat-v1.png" alt="Metronome set to 120 BPM in 4/4">
+<img class="phone" src="/tuner/assets/iphone-tuner-v1.png" alt="Stringline shows the A string in tune at 110.02 Hz" fetchpriority="high">
+</div>
+</section>
+<section class="explore" id="features">
+<div class="kicker">Inside Stringline</div>
+<h2>From soundcheck to downbeat.</h2>
+<div class="gallery">
+<article>
+<h3>Find your tuning</h3>
+<p>Let Stringline detect the string or tap to lock it. Start in standard tuning, or use Pro to switch to Drop D, Open C or DADGAD.</p>
+<div class="crop"><img loading="lazy" class="phone" src="/tuner/assets/iphone-tuning-v1.png" alt="Instrument selector and alternate tunings"></div>
+</article>
+<article>
+<h3>Set your tempo</h3>
+<p>Tap along to a song or turn the dial to set the BPM. Follow the pulsing beat markers. With Pro, add subdivisions for tricky passages.</p>
+<div class="crop"><img loading="lazy" class="phone" src="/tuner/assets/iphone-rhythm-v1.png" alt="Rose metronome settings with 3/4 selected"></div>
+</article>
+<article>
+<h3>Make it yours</h3>
+<p>Choose a light or dark background and your favorite accent color. Turn on haptics for a gentle tap when you land in tune.</p>
+<div class="crop"><img loading="lazy" class="phone" src="/tuner/assets/iphone-style-v1.png" alt="Dark mode and violet accent selected"></div>
+</article>
+</div>
+</section>
+<section class="plans" id="pro">
+<div>
+<div class="kicker">Free &amp; Pro</div>
+<h2>Start free.<br>Go further with <em>Pro.</em></h2>
+<a class="action" href="/tuner/">Try the web tuner <span aria-hidden="true">→</span></a>
+</div>
+<div>
+<details open><summary>What’s free on iPhone?</summary>
+<p>Standard tuning for guitar, bass, ukulele and mandolin. A tap-tempo metronome in 4/4 and 3/4. All four accent colors and light and dark modes.</p></details>
+<details open><summary>What does Pro unlock?</summary>
+<p>One purchase unlocks chromatic and alternate tunings, 7-string guitar, 5-string bass, tenths-of-a-cent readings, more time signatures and beat subdivisions.</p></details>
+<details><summary>Where does my audio go?</summary>
+<p>Stringline processes microphone audio on your iPhone. It never saves or uploads your playing.</p></details>
+</div>
+</section>
+</main>
+<footer><span>Stringline by <a href="/">Ravello</a></span><a href="/tuner/support/">Support</a><a href="/tuner/privacy.html#stringline-mobile">Privacy</a></footer>
+</body>
+</html>

@@ -59,6 +59,8 @@ try {
     if (!page.slug) for (const other of pages) assert(links.has(other.path), other.path);
   }
   const entries = pages.map(({path}) => `  <url><loc>${origin + path}</loc></url>`);
+  entries.push(`  <url><loc>${origin}/tuner/stringline/</loc></url>`);
+  links.add('/tuner/stringline/');
   await writeFile('dist/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + entries.join('\n') + '\n</urlset>\n');
   for (const path of links) await access('dist/' + path.slice(base.length) + (path.endsWith('/') ? 'index.html' : ''));
   for (const file of await readdir('dist', {recursive:true})) {
@@ -76,7 +78,8 @@ const paths = [
   ...pages.map(page => page.path),
   ...['privacy.html', 'favicon.svg', 'manifest.webmanifest', 'stringline-180.png',
     ...manifest.icons.map(icon => icon.src)].map(file => base + file),
-  ...(await readdir('dist/assets')).sort().map(file => base + 'assets/' + file),
+  // Keep the iPhone gallery out of the offline tuner download.
+  ...(await readdir('dist/assets')).filter(file => !file.startsWith('iphone-')).sort().map(file => base + 'assets/' + file),
 ];
 for (const path of paths) {
   const file = path.slice(base.length) + (path.endsWith('/') ? 'index.html' : '');

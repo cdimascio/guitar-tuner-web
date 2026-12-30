@@ -52,7 +52,7 @@ index 0000000..f19c452
 +  var uri = request.uri;
 +  var guides = [
 +    'standard', 'half-step-down', 'drop-d', 'drop-c', 'open-d', 'open-c',
-+    'cgcegc', 'dadgad', 'bass', 'ukulele', 'mandolin', 'chromatic', 'support'
++    'cgcegc', 'dadgad', 'bass', 'ukulele', 'mandolin', 'chromatic', 'support', 'stringline'
 +  ];
 +  var path = uri.replace(/[/]index[.]html$/, '/');
 +  if (path.slice(-1) !== '/') path += '/';

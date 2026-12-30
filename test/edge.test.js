@@ -28,6 +28,8 @@ test('CloudFront redirects known aliases once and maps canonical paths to distin
       assert.equal(response.headers.location.value, origin + path + '?x=a%20b&x=c&foo=bar');
     }
   }
+  assert.equal(request('/tuner/stringline/').uri, '/tuner/stringline/index.html');
+  assert.equal(request('/tuner/stringline').headers.location.value, origin + '/tuner/stringline/?x=a%20b&x=c&foo=bar');
   assert.equal(request('/tuner/support/').uri, '/tuner/support/index.html');
   for (const uri of aliases('/tuner/support/')) {
     const response = request(uri);
@@ -67,6 +69,8 @@ for (const hook of ['configureServer', 'configurePreviewServer']) {
         assert.equal(response.headers.Location, path + '?x=1');
       }
     }
+    assert.equal(get('/tuner/stringline/').url, '/tuner/stringline/index.html');
+    assert.equal(get('/tuner/stringline').headers.Location, '/tuner/stringline/');
     assert.equal(get('/tuner/support/').url, '/tuner/support/index.html');
     assert.equal(get('/tuner/support').headers.Location, '/tuner/support/');
     for (const file of assetPaths) assert.equal(get('/tuner/' + file).url, '/tuner/' + file);
