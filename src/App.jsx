@@ -49,7 +49,7 @@ export default function App({ path = base }) {
   const strings = useMemo(() => calibrated(tuning.strings, a4), [tuning, a4]);
   const { listening, starting, permissionError, pitch, inputName, showInputs, setShowInputs,
     inputs, selectedInput, manualString, playingString, chooseString, toggleListening, chooseInput } =
-    useAudio({ config, range: tuning.range ?? config.range, strings, a4, slug, track });
+    useAudio({ strings, a4, slug, track });
   const noteInfo = pitch?.frequency ? identifyNote(pitch.frequency, strings, a4) : null;
   const selectedTarget = noteInfo ? noteInfo.string : strings.find(string => string.label === manualString);
   const activeCents = noteInfo?.cents ?? 0;

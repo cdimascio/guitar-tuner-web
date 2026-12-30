@@ -34,14 +34,6 @@ test('the React audio hook releases capture, recovers errors and retains a strea
       createMediaStreamSource() {
         return node();
       }
-      createAnalyser() {
-        return {
-          ...node(),
-          getFloatTimeDomainData(samples) {
-            for (let i = 0; i < samples.length; i++) samples[i] = Math.sin((2 * Math.PI * 110 * i) / 48000);
-          },
-        };
-      }
       createScriptProcessor(size) {
         return (output = { ...node(), size });
       }
@@ -98,7 +90,7 @@ test('the React audio hook releases capture, recovers errors and retains a strea
   function Host({ slug }) {
     const config = INSTRUMENTS[slug],
       strings = config.tunings[0].strings;
-    active = useAudio({ config, range: config.range, strings, a4: 440, slug, track });
+    active = useAudio({ strings, a4: 440, slug, track });
     return null;
   }
   async function render(slug) {
@@ -121,11 +113,17 @@ test('the React audio hook releases capture, recovers errors and retains a strea
   assert.equal(requests, 3);
   assert.equal(tracks, 1);
   assert.equal(contexts, 1);
-  await act(async () => output.onaudioprocess());
+  await act(async () => {
+    for (let i = 0; i < 20; i++) {
+      const data = Float32Array.from({ length: output.size }, (_, j) =>
+        Math.sin(2 * Math.PI * 110 * (i * output.size + j) / 48000));
+      output.onaudioprocess({ inputBuffer: { getChannelData: () => data } });
+    }
+  });
   assert.ok(Math.abs(active.pitch.frequency - 110) < 0.1);
   for (const slug of ['bass', 'ukulele', 'mandolin', 'guitar']) {
     await render(slug);
-    assert.equal(output.size, INSTRUMENTS[slug].sampleSize);
+    assert.equal(output.size, 1024);
     assert.equal(active.listening, true);
     assert.equal(requests, 3);
     assert.equal(tracks, 1);

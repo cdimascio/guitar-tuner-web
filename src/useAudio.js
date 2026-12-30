@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { connectDetector, createFilter, createProgress, pluck } from './audio.js';
+import { connectDetector, createProgress, pluck } from './audio.js';
 
 const useMeterEffect = import.meta.env?.SSR ? useEffect : useLayoutEffect;
 
@@ -29,7 +29,7 @@ export function microphoneError(name) {
   return 'Could not start the microphone. Close other apps using it, check your input and try Start tuning again.';
 }
 
-export function useAudio({ config, range, strings, a4, slug, track }) {
+export function useAudio({ strings, a4, slug, track }) {
   const [listening, setListening] = useState(false);
   const [starting, setStarting] = useState(false);
   const [permissionError, setPermissionError] = useState('');
@@ -90,23 +90,21 @@ export function useAudio({ config, range, strings, a4, slug, track }) {
     };
   }, [stopListening]);
 
-  const size = config.sampleSize;
   useMeterEffect(() => {
-    targetRef.current = { size, range, strings, a4, slug, track };
+    targetRef.current = { strings, a4, slug, track };
     stopReference();
     setManualString(null);
     setPitch(null);
     const session = sessionRef.current;
     if (!session?.source) return;
     session.target = targetRef.current;
-    session.filter = createFilter();
     session.progress.reset();
     try {
-      connectDetector(session, size, setPitch);
+      connectDetector(session, setPitch);
     } catch (error) {
       fail(error);
     }
-  }, [size, range, strings, a4, slug, track, stopReference, fail]);
+  }, [strings, a4, slug, track, stopReference, fail]);
 
   async function startListening(deviceId = selectedInput) {
     if (sessionRef.current && !sessionRef.current.source) return;
@@ -119,7 +117,7 @@ export function useAudio({ config, range, strings, a4, slug, track }) {
       return;
     }
     setStarting(true);
-    const session = { progress: createProgress(), filter: createFilter(), resumeAfter: 0 };
+    const session = { progress: createProgress(), resumeAfter: 0 };
     sessionRef.current = session;
     try {
       // Begin the audio context within the user gesture. A late permission
@@ -146,7 +144,7 @@ export function useAudio({ config, range, strings, a4, slug, track }) {
       if (sessionRef.current !== session) return;
       session.target = targetRef.current;
       session.source = session.context.createMediaStreamSource(stream);
-      connectDetector(session, session.target.size, setPitch);
+      connectDetector(session, setPitch);
       const activeId = input.getSettings?.().deviceId || deviceId || '';
       setSelectedInput(activeId);
       setInputName(input.label || 'Default microphone');
@@ -188,7 +186,7 @@ export function useAudio({ config, range, strings, a4, slug, track }) {
     referenceRef.current = reference;
     if (session) {
       session.muted = true;
-      session.filter = createFilter();
+      session.resetStream?.();
       setPitch(null);
     }
     setPlayingString(string.label);

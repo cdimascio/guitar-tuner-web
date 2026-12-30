@@ -1,16 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { detectPitch, identifyNote, INSTRUMENTS } from '../src/tuning.js';
+import { createYin } from '../src/yin.js';
+import { identifyNote, INSTRUMENTS } from '../src/tuning.js';
 
 const guitar = INSTRUMENTS.guitar;
 const chromatic = guitar.tunings.find(t => t.name === 'Chromatic');
 
 function measure(hz, tuning, sampleRate) {
-  const samples = Float32Array.from({ length: guitar.sampleSize }, (_, i) => {
+  const samples = Float32Array.from({ length: sampleRate / 3 }, (_, i) => {
     const phase = 2 * Math.PI * hz * i / sampleRate;
     return 0.4 * Math.sin(phase) + 0.2 * Math.sin(2 * phase);
   });
-  const { frequency } = detectPitch(samples, sampleRate, tuning.range ?? guitar.range);
+  let frequency;
+  createYin(sampleRate)(samples, hz => { frequency = hz; });
   assert.ok(frequency);
   return identifyNote(frequency, tuning.strings);
 }

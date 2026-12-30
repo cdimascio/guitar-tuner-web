@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calibrated, detectPitch, INSTRUMENTS } from '../src/tuning.js';
-import { connectDetector, createFilter, createProgress, pluck } from '../src/audio.js';
+import { calibrated, INSTRUMENTS } from '../src/tuning.js';
+import { connectDetector, createProgress, pluck } from '../src/audio.js';
+import { tracker } from '../src/tracker.js';
+import { createYin } from '../src/yin.js';
 import { microphoneError } from '../src/useAudio.js';
 
 function signal(frequency, rate, size) {
@@ -12,7 +14,7 @@ function signal(frequency, rate, size) {
 }
 
 test('all preset targets stay within a cent on synthetic input at common sample rates', () => {
-  for (const rate of [44100, 48000]) {
+  for (const rate of [44100, 48000, 96000]) {
     for (const instrument of Object.values(INSTRUMENTS)) {
       for (const a4 of [415, 440, 466]) {
         const tested = new Set();
@@ -20,9 +22,10 @@ test('all preset targets stay within a cent on synthetic input at common sample 
           for (const { frequency } of calibrated(tuning.strings, a4)) {
             if (tested.has(frequency)) continue;
             tested.add(frequency);
-            const samples = signal(frequency, rate, instrument.sampleSize);
-            const result = detectPitch(samples, rate, instrument.range);
-            assert.ok(Math.abs(1200 * Math.log2(result.frequency / frequency)) < 1, frequency);
+            const samples = signal(frequency, rate, rate / 3);
+            let measured;
+            createYin(rate)(samples, hz => { measured = hz; });
+            assert.ok(Math.abs(1200 * Math.log2(measured / frequency)) < 1, frequency);
           }
         }
       }
@@ -30,17 +33,15 @@ test('all preset targets stay within a cent on synthetic input at common sample 
   }
 });
 
-test('a short dropout, octave outlier and weak neighbor do not move the needle', () => {
-  const filter = createFilter();
-  const sample = (frequency, time, rms = 0.2) => filter({ frequency, confidence: 1, rms }, time, 440);
-  sample(110, 0);
-  sample(110, 80);
-  assert.equal(sample(220, 160).frequency, 110);
-  assert.equal(sample(110, 240).frequency, 110);
-  assert.equal(sample(124, 320, 0.003).frequency, 110);
-  assert.equal(sample(null, 400).held, false);
-  assert.equal(sample(null, 560).held, true);
-  assert.equal(sample(220, 640).frequency, 220);
+test('adaptive tracker guards a fading string against partials and releases on a new attack', () => {
+  const read = tracker(false, 442);
+  for (let i = 0; i < 30; i++) read(110, i * 20, 1, -30 - i);
+  assert.equal(read(220, 600, 1, -60), null);
+  assert.equal(read(220, 620, 1, -61), null);
+  assert.equal(read(220, 640, 1, -25), null);
+  assert.equal(read(220, 740, 1, -26), null);
+  assert.equal(read(220, 760, 1, -27), null);
+  assert.equal(read(220, 780, 1, -28), 220);
 });
 
 test('completion needs a stable reading per string in a single tuning, at most once per session', () => {
@@ -72,44 +73,42 @@ test('completion needs a stable reading per string in a single tuning, at most o
   assert.equal(progress.observe({ frequency: 442, confidence: 1 }, [], 442, now), false);
 });
 
-test('switching analysis sizes reuses capture and suppresses reference playback', () => {
-  let hz = 110;
-  const processors = [];
+test('every preset and chromatic mode share one continuous mic and suppress references', () => {
   const source = { connect() {}, disconnect() {} };
+  let processor;
   const context = {
     sampleRate: 96000,
     createScriptProcessor(size) {
-      const processor = { ...source, size };
-      processors.push(processor);
-      return processor;
-    },
-    createAnalyser() {
-      return { ...source, getFloatTimeDomainData(samples) {
-        samples.set(signal(hz, context.sampleRate, samples.length));
-      } };
+      assert.equal(processor, undefined);
+      assert.equal(size, 1024);
+      return processor = { ...source };
     },
   };
-  const session = { context, source, progress: createProgress() };
-  const detected = [];
-  function select(range, size) {
-    session.target = { strings: [], range, a4: 440 };
-    session.filter = createFilter();
-    connectDetector(session, size, note => detected.push(note.frequency));
-    processors.at(-1).onaudioprocess();
+  const session = { context, source, progress: createProgress(), resumeAfter: 0 };
+  let detected;
+  function play(hz) {
+    const pcm = signal(hz, context.sampleRate, 32768);
+    for (let i = 0; i < pcm.length; i += 1024) {
+      processor.onaudioprocess({ inputBuffer: { getChannelData: () => pcm.subarray(i, i + 1024) } });
+    }
   }
-  select([55, 380], 4096);
-  session.muted = true;
-  select([55, 380], 4096);
-  assert.equal(detected.length, 1);
-  assert.equal(processors.length, 1);
-  session.muted = false;
-  hz = 41.2;
-  select([32, 180], 8192);
-  assert.equal(processors[0].onaudioprocess, null);
-  select([30, 1600], 4096);
-  assert.equal(processors[1].onaudioprocess, null);
-  assert.equal(processors.at(-1).size, 4096);
-  assert.deepEqual(detected.map(n => +n.toFixed(1)), [110, 41.2, 41.2]);
+  for (const { tunings } of Object.values(INSTRUMENTS)) {
+    for (const tuning of tunings) {
+      const strings = calibrated(tuning.strings, 442);
+      session.target = { strings, a4: 442 };
+      session.progress.reset();
+      connectDetector(session, note => { detected = note; });
+      detected = null;
+      session.muted = true;
+      play(110);
+      assert.equal(detected, null);
+      session.muted = false;
+      const frequency = strings[0]?.frequency ?? 1046.5;
+      play(frequency);
+      assert.ok(Math.abs(detected.frequency - frequency) < 0.05, tuning.name);
+    }
+  }
+  session.disconnect();
 });
 
 test('reference tones use exact calibrated frequencies without microphone access', () => {
