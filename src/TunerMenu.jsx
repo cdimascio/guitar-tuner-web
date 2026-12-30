@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
-import { ChevronDown, Download, Pin, PinOff, Waves, X } from 'lucide-react';
+import { accents } from './useNavigation.js';
+import { Check, ChevronDown, Download, Pin, PinOff, Waves, X } from 'lucide-react';
 import { bySlug, pages } from './pages.js';
 import { createInstaller, installSteps } from './install.js';
 
@@ -30,7 +31,7 @@ function InstallApp() {
   </>;
 }
 
-export default function TunerMenu({ page, offlineStatus, menuOpen, menuClosing, pinnedOnDesktop, setMenuPinned, closeMenu, follow }) {
+export default function TunerMenu({ accent, chooseAccent, page, offlineStatus, menuOpen, menuClosing, pinnedOnDesktop, setMenuPinned, closeMenu, follow }) {
   const guitarPages = pages.filter(item => item.instrument === 'guitar');
   const instrumentPages = pages.filter(item => item.instrument && item.instrument !== 'guitar');
 
@@ -51,6 +52,14 @@ export default function TunerMenu({ page, offlineStatus, menuOpen, menuClosing, 
         <a className={!page.slug ? 'active' : ''} href="/tuner/" onClick={event => { if (!pinnedOnDesktop) closeMenu(); follow(event, bySlug['']); }}>Stringline tuner</a>
         {offlineStatus && <p className="offline-ready" role="status">{offlineStatus}</p>}
         <InstallApp/>
+        <h2 id="accent-heading">Accent color</h2>
+        <div className="accent-options" role="group" aria-labelledby="accent-heading">
+          {accents.map(name => <button key={name} type="button" data-accent={name}
+            aria-pressed={name === accent} onClick={() => chooseAccent(name)}>
+            <span>{name === accent && <Check size={14} strokeWidth={3} aria-hidden="true"/>}</span>
+            {name}
+          </button>)}
+        </div>
         <h2>Guitar tunings</h2>
         {guitarPages.map(item => <a key={item.slug} className={page.slug === item.slug ? 'active' : ''} href={item.path} onClick={event => { if (!pinnedOnDesktop) closeMenu(); follow(event, item); }}>{item.label}</a>)}
         <h2>Instruments</h2>

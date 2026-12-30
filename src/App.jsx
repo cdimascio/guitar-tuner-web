@@ -22,29 +22,31 @@ function Meter({ cents = 0, active, inTune, held, unmatched }) {
   const zone = unmatched && !held ? 'off' : meterZone(active ? cents : null, held, inTune, previous.current);
   useEffect(() => { previous.current = zone; }, [zone]);
   const angle = Math.max(-50, Math.min(50, cents));
-  const ticks = Array.from({ length: 21 }, (_, i) => {
-    const a = -50 + i * 5, major = i % 5 === 0;
+  const ticks = Array.from({ length: 51 }, (_, i) => {
+    const a = -50 + i * 2, major = a % 10 === 0;
     const rad = (a - 90) * Math.PI / 180;
     const x1 = 160 + 111 * Math.cos(rad), y1 = 157 + 111 * Math.sin(rad);
-    const x2 = 160 + (major ? 97 : 103) * Math.cos(rad), y2 = 157 + (major ? 97 : 103) * Math.sin(rad);
+    const x2 = 160 + (major ? 98 : 105) * Math.cos(rad), y2 = 157 + (major ? 98 : 105) * Math.sin(rad);
     return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} className={major ? 'meter-tick major' : 'meter-tick'} />;
   });
   return <div className="meter-wrap" data-zone={zone}>
     <svg viewBox="0 0 320 185" className="meter" role="img" aria-label={unmatched ? 'Outside tuning targets' : active ? `Pitch ${cents === 0 ? 'in tune' : `${Math.abs(cents)} cents ${cents < 0 ? 'flat' : 'sharp'}`}` : 'Pitch meter'}>
-      <path d="M 39 157 A 121 121 0 0 1 281 157" className="meter-track" />
-      <path d="M 53 157 A 107 107 0 0 1 267 157" className="meter-progress" />
+      <path d="M 65 157 A 95 95 0 0 1 255 157" className="meter-track" />
+      <path d="M 72 157 A 88 88 0 0 1 248 157" className="meter-progress" />
       {ticks}
       <text x="43" y="177" className="meter-label">−50</text><text x="277" y="177" className="meter-label">+50</text>
-      <text x="160" y="34" className="meter-center-label">CENT</text>
-      <line x1="160" y1="157" x2="160" y2="62" className="meter-needle" style={{ transform: `rotate(${angle}deg)` }} />
+      <text x="76" y="74" className="meter-label" textAnchor="end">−25</text>
+      <text x="244" y="74" className="meter-label">+25</text>
+      <text x="160" y="30" className="meter-center-label">0</text>
+      <line x1="160" y1="157" x2="160" y2="40" className="meter-needle" style={{ transform: `rotate(${angle}deg)` }} />
       <circle cx="160" cy="157" r="8" className="meter-hub" />
     </svg>
-    <div className="meter-state"><span className={`state-dot ${zone === 'accent' ? 'green' : ''}`} />{unmatched ? 'CHECK STRING' : held ? 'LAST NOTE HELD' : !active ? 'READY TO LISTEN' : inTune ? 'IN TUNE' : cents < 0 ? 'TUNE UP' : 'TUNE DOWN'}</div>
+    <div className="meter-state"><span className={`state-dot ${zone === 'accent' ? 'green' : ''}`} />{unmatched ? 'Check string' : held ? 'Last note held' : !active ? 'Ready to listen' : inTune ? 'In tune' : cents < 0 ? 'Tune up' : 'Tune down'}</div>
   </div>;
 }
 
 export default function App({ path = base }) {
-  const { page, slug, instrument, tuning, a4, isDark, chooseTab, chooseTuning, follow, calibrate, toggleTheme } = useNavigation(path);
+  const { accent, chooseAccent, page, slug, instrument, tuning, a4, isDark, chooseTab, chooseTuning, follow, calibrate, toggleTheme } = useNavigation(path);
   useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = isDark ? '#0C1218' : '#F5F7F5';
@@ -70,18 +72,17 @@ export default function App({ path = base }) {
   const direction = unmatched ? 'check string' : pitch?.held ? 'last note held' : inTune ? 'in tune' : activeCents < 0 ? 'tune up' : 'tune down';
   const frequencyText = pitch?.frequency ? `${pitch.frequency.toFixed(1)} Hz` : selectedTarget ? `${selectedTarget.frequency.toFixed(1)} Hz` : strings.length ? 'Play a string to begin' : 'Play a note to begin';
 
-  return <main className={`app ${isDark ? 'theme-dark' : 'theme-light'} ${menuOpen && pinnedOnDesktop ? 'menu-pinned' : ''} ${menuResizing ? 'menu-resizing' : ''}`}>
-    <div className="ambient ambient-one"/><div className="ambient ambient-two"/>
+  return <main data-accent={accent} className={`app ${isDark ? 'theme-dark' : 'theme-light'} ${menuOpen && pinnedOnDesktop ? 'menu-pinned' : ''} ${menuResizing ? 'menu-resizing' : ''}`}>
     <header className="topbar">
       <div className="header-left">
         <button ref={menuButton} className="menu-button" aria-label={menuOpen ? 'Close tuner menu' : 'Open tuner menu'} aria-expanded={menuOpen} aria-controls="tuner-menu" onClick={toggleMenu}><Menu size={20}/></button>
-        <a className="brand" href="/tuner/" onClick={e => follow(e, bySlug[''])} aria-label="Stringline home"><span className="brand-copy"><span className="brand-word">stringline<span className="brand-period">.</span></span><span className="brand-caption">THE POCKET-SIZED TUNER</span></span></a>
+        <a className="brand" href="/tuner/" onClick={e => follow(e, bySlug[''])} aria-label="Stringline home"><AudioLines aria-hidden="true" size={24} strokeWidth={2.8}/>Stringline</a>
       </div>
       <div className="nav-tagline">Find your <em>sound.</em></div>
       <div className="header-right"><button className="theme-toggle" onClick={toggleTheme} aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}>{isDark ? <Sun size={17}/> : <Moon size={17}/>}</button></div>
     </header>
 
-    <TunerMenu {...{page, offlineStatus, menuOpen, menuClosing, pinnedOnDesktop, setMenuPinned, closeMenu, follow}}/>
+    <TunerMenu {...{accent, chooseAccent, page, offlineStatus, menuOpen, menuClosing, pinnedOnDesktop, setMenuPinned, closeMenu, follow}}/>
 
     <section className="tuner-card" aria-label="Instrument tuner">
       <div className="card-topline"><div className="instrument-tabs" role="group" aria-label="Choose instrument">
@@ -102,14 +103,14 @@ export default function App({ path = base }) {
 
       <div className="sr-only" role="status">{noteInfo ? `${note}${noteInfo.octave}, ${direction}` : ''}</div>
       <div className="tuning-display">
-        <div className="note-column"><span className="current-note-label">{selectedTarget ? 'STRING TARGET' : 'CURRENT NOTE'}</span><div className={`note-display ${displayed ? 'detected' : ''}`}>{note}<span className="note-octave">{displayed?.octave ?? ''}</span></div><div className="frequency"><span className="frequency-marker"/>{frequencyText}</div></div>
+        <div className="note-column"><span className="current-note-label">{selectedTarget ? 'String target' : 'Current note'}</span><div className={`note-display ${displayed ? 'detected' : ''}`}>{note}<span className="note-octave">{displayed?.octave ?? ''}</span></div><div className="frequency"><span className="frequency-marker"/>{frequencyText}</div></div>
         <Meter unmatched={unmatched} cents={activeCents} active={!!noteInfo} inTune={inTune} held={!!pitch?.held}/>
-        <div className="cents-readout"><span className="cents-number">{centsLabel}</span><span className="cents-caption">CENTS</span></div>
+        <div className="cents-readout"><span className="cents-number">{centsLabel}</span><span className="cents-caption">Cents</span></div>
       </div>
 
       {!strings.length && <ChromaticReference {...{chooseString,playingString,a4}}/>}
       {strings.length > 0 && <>
-        <div className="strings-heading"><span>{instrument === 'mandolin' ? 'YOUR COURSES' : 'YOUR STRINGS'}</span><span className="standard-chip"><Check size={11}/> {strings.map(string => string.note).join(' ')}</span><span className="heading-rule"/><button className="help-button" aria-label="How to tune" aria-expanded={help} onClick={() => setHelp(!help)}><CircleHelp size={15}/></button></div>
+        <div className="strings-heading"><span>{instrument === 'mandolin' ? 'Your courses' : 'Your strings'}</span><span className="standard-chip"><Check size={11}/> {strings.map(string => string.note).join(' ')}</span><span className="heading-rule"/><button className="help-button" aria-label="How to tune" aria-expanded={help} onClick={() => setHelp(!help)}><CircleHelp size={15}/></button></div>
         {help && <p className="help">Tap a note to hear it and tap again to stop. To measure pitch, start listening and pluck one string. Let the attack settle, then follow the meter toward zero.</p>}
         <div className={`strings-grid strings-${strings.length}`}>
           {strings.map((string) => {
@@ -127,7 +128,7 @@ export default function App({ path = base }) {
         }} onKeyDown={event => {
           if (event.key === 'Escape') { setShowInputs(false); inputButton.current.focus(); }
         }}><button ref={inputButton} className="mic-select" aria-expanded={showInputs} onClick={() => setShowInputs(!showInputs)}><span className="mic-icon"><Headphones size={15}/></span><span className="mic-name">{inputName}</span><ChevronDown size={14} className={showInputs ? 'chevron-up' : ''}/></button>{showInputs && <div className="input-menu">{inputs.length ? inputs.map((input, index) => <button key={input.deviceId || index} onClick={() => { chooseInput(input, index); inputButton.current.focus(); }}><span>{input.label || `Microphone ${index + 1}`}</span>{selectedInput === input.deviceId && <Check size={14}/>}</button>) : <div className="input-empty">Start the tuner to detect microphones.</div>}</div>}</div>
-        {listening ? <div className="status-caption"><span className="status-led status-on"/>MICROPHONE ACTIVE</div> : <span className="start-pointer" aria-hidden="true"><span>CLICK TO START</span><svg viewBox="0 0 76 36" focusable="false"><path d="M3 23 Q27 5 52 15 L48 5 L73 19 L49 32 L53 23 Q28 15 3 30 Z"/></svg></span>}
+        {listening ? <div className="status-caption"><span className="status-led status-on"/>Microphone active</div> : null}
         <button className={`listen-button ${listening ? 'listening' : ''}`} disabled={starting} onClick={toggleListening}><span className="listen-icon">{listening ? <Waves size={17}/> : <Music2 size={17}/>}</span>{starting ? 'Starting…' : listening ? 'Stop listening' : 'Start tuning'}<span className="button-arrow">{listening ? 'Ⅱ' : '↗'}</span></button>
       </div>
       {permissionError && <div className="permission-error" role="alert">{permissionError}</div>}

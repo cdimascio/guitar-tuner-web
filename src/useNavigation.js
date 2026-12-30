@@ -7,6 +7,7 @@ export function track(name, params) {
   window.gtag?.('event', name, { ...params, page_location: location.origin + location.pathname });
 }
 
+export const accents = ['Mint', 'Ocean', 'Violet', 'Rose'];
 const key = 'stringline.preferences';
 export function validA4(n) {
   return Number.isInteger(n) && n >= 415 && n <= 466;
@@ -22,6 +23,7 @@ export function readPreferences() {
   }
   return {
     instrument: Object.hasOwn(INSTRUMENTS, saved?.instrument) ? saved.instrument : 'guitar',
+    accent: accents.includes(saved?.accent) ? saved.accent : accents[0],
     isDark: saved?.isDark !== false,
     a4: validA4(saved?.a4) ? saved.a4 : A4,
     tunings,
@@ -97,8 +99,11 @@ export function useNavigation(path) {
     clearTimeout(calibrationTimer.current);
     calibrationTimer.current = setTimeout(() => track('calibration_changed', { a4_hz: value }), 500);
   }
+  function chooseAccent(accent) {
+    setState(current => ({ ...current, preferences: { ...current.preferences, accent } }));
+  }
   function toggleTheme() {
     setState({ page, preferences: { ...preferences, isDark: !isDark } });
   }
-  return { page, slug, instrument, tuning, a4, isDark, chooseTab, chooseTuning, follow, calibrate, toggleTheme };
+  return { accent: preferences.accent, chooseAccent, page, slug, instrument, tuning, a4, isDark, chooseTab, chooseTuning, follow, calibrate, toggleTheme };
 }

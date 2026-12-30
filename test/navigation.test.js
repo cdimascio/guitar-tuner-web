@@ -5,14 +5,14 @@ import { readPreferences, validA4 } from '../src/useNavigation.js';
 
 test('home defaults to Standard and retains a deliberately saved DADGAD choice', () => {
   assert.equal(readPreferences().tunings.guitar, 'Standard');
-  const saved = { instrument: 'guitar', tunings: { guitar: 'DADGAD' }, a4: 442, isDark: false };
+  const saved = { accent: 'Rose', instrument: 'guitar', tunings: { guitar: 'DADGAD' }, a4: 442, isDark: false };
   global.window = { localStorage: { getItem: () => JSON.stringify(saved) } };
   try {
     assert.deepEqual(selectPage(readPreferences(), bySlug['']), saved);
     window.localStorage.getItem = () => 'invalid';
     assert.equal(readPreferences().tunings.guitar, 'Standard');
-    window.localStorage.getItem = () => JSON.stringify({tunings:{guitar:'unknown'}, instrument:'bogus', a4:900});
-    assert.deepEqual(readPreferences(), {instrument:'guitar', tunings:{guitar:'Standard'}, a4:440, isDark:true});
+    window.localStorage.getItem = () => JSON.stringify({tunings:{guitar:'unknown'}, accent:'invalid', instrument:'bogus', a4:900});
+    assert.deepEqual(readPreferences(), {instrument:'guitar', tunings:{guitar:'Standard'}, a4:440, isDark:true, accent:'Mint'});
   } finally { delete global.window; }
 });
 
