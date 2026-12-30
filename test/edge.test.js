@@ -11,7 +11,7 @@ const source = patch.split('+++ b/infra/tuner-request.js\n')[1].split('\ndiff --
   .split('\n').filter(line => line.startsWith('+')).map(line => line.slice(1)).join('\n');
 const handler = runInNewContext(source + '\nhandler');
 const assetPaths = ['sw.js', 'manifest.webmanifest', 'stringline-180.png', 'stringline-192.png', 'stringline-512.png', 'assets/index-2M_2.js', 'assets/index-8.css', 'favicon.svg', 'social-card.png', 'privacy.html', 'sitemap.xml'];
-const invalid = ['unknown', 'unknown/', 'unknown/index.html', 'drop-d/extra/', 'BASS/', 'bass//', 'bass.html', 'privacy', '%62ass/', 'assets/missing/'];
+const invalid = ['support/extra/', 'unknown', 'unknown/', 'unknown/index.html', 'drop-d/extra/', 'BASS/', 'bass//', 'bass.html', 'privacy', '%62ass/', 'assets/missing/'];
 const aliases = path => [path.slice(0, -1), path + 'index.html'];
 
 function request(uri, host = 'ravello.rocks') {
@@ -27,6 +27,12 @@ test('CloudFront redirects known aliases once and maps canonical paths to distin
       assert.equal(response.statusCode, 301);
       assert.equal(response.headers.location.value, origin + path + '?x=a%20b&x=c&foo=bar');
     }
+  }
+  assert.equal(request('/tuner/support/').uri, '/tuner/support/index.html');
+  for (const uri of aliases('/tuner/support/')) {
+    const response = request(uri);
+    assert.equal(response.statusCode, 301);
+    assert.equal(response.headers.location.value, origin + '/tuner/support/?x=a%20b&x=c&foo=bar');
   }
   assert.match(patch, /^\+Sitemap: https:\/\/ravello\.rocks\/tuner\/sitemap\.xml$/m);
 });
@@ -61,6 +67,8 @@ for (const hook of ['configureServer', 'configurePreviewServer']) {
         assert.equal(response.headers.Location, path + '?x=1');
       }
     }
+    assert.equal(get('/tuner/support/').url, '/tuner/support/index.html');
+    assert.equal(get('/tuner/support').headers.Location, '/tuner/support/');
     for (const file of assetPaths) assert.equal(get('/tuner/' + file).url, '/tuner/' + file);
     for (const path of invalid) assert.equal(get('/tuner/' + path).status, 404, path);
   });

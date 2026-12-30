@@ -41,18 +41,18 @@ index e6da2a0..e2fc65d 100644
      const techBlogRewrite = new cloudfront.Function(this, 'TechBlogRewrite', {
 diff --git a/infra/tuner-request.js b/infra/tuner-request.js
 new file mode 100644
-index 0000000..c827d88
+index 0000000..f19c452
 --- /dev/null
 +++ b/infra/tuner-request.js
 @@ -0,0 +1,42 @@
 +// CloudFront viewer request for both /tuner and /tuner/*.
-+// Keep this list in sync with Stringline's generated guide directories.
++// Keep this list in sync with Stringline's guide and support directories.
 +function handler(event) {
 +  var request = event.request;
 +  var uri = request.uri;
 +  var guides = [
 +    'standard', 'half-step-down', 'drop-d', 'drop-c', 'open-d', 'open-c',
-+    'cgcegc', 'dadgad', 'bass', 'ukulele', 'mandolin', 'chromatic'
++    'cgcegc', 'dadgad', 'bass', 'ukulele', 'mandolin', 'chromatic', 'support'
 +  ];
 +  var path = uri.replace(/[/]index[.]html$/, '/');
 +  if (path.slice(-1) !== '/') path += '/';
