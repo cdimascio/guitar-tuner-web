@@ -6,8 +6,8 @@
   "start_url": "/tuner/",
   "scope": "/tuner/",
   "display": "standalone",
-  "background_color": "#10110f",
-  "theme_color": "#10110f",
+  "background_color": "#0C1218",
+  "theme_color": "#0C1218",
   "icons": [
     { "src": "stringline-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "stringline-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

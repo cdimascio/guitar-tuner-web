@@ -1,4 +1,5 @@
-import { useMemo, useState, useRef } from 'react';
+import { meterZone } from './meter.js';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { AudioLines, Check, ChevronDown, CircleHelp, Guitar, Headphones, Menu, Moon, Music2, Sun, Volume2, Waves } from 'lucide-react';
 import { INSTRUMENTS, calibrated, identifyNote } from './tuning.js';
 import { bySlug, base } from './pages.js';
@@ -17,6 +18,9 @@ const INSTRUMENT_TABS = [
   { id: 'mandolin', label: 'Mandolin', Icon: Waves },
 ];
 function Meter({ cents = 0, active, inTune, held, unmatched }) {
+  const previous = useRef(null);
+  const zone = unmatched && !held ? 'off' : meterZone(active ? cents : null, held, inTune, previous.current);
+  useEffect(() => { previous.current = zone; }, [zone]);
   const angle = Math.max(-50, Math.min(50, cents));
   const ticks = Array.from({ length: 21 }, (_, i) => {
     const a = -50 + i * 5, major = i % 5 === 0;
@@ -25,7 +29,7 @@ function Meter({ cents = 0, active, inTune, held, unmatched }) {
     const x2 = 160 + (major ? 97 : 103) * Math.cos(rad), y2 = 157 + (major ? 97 : 103) * Math.sin(rad);
     return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} className={major ? 'meter-tick major' : 'meter-tick'} />;
   });
-  return <div className={`meter-wrap ${active ? 'meter-active' : ''} ${inTune ? 'in-tune' : ''}`}>
+  return <div className="meter-wrap" data-zone={zone}>
     <svg viewBox="0 0 320 185" className="meter" role="img" aria-label={unmatched ? 'Outside tuning targets' : active ? `Pitch ${cents === 0 ? 'in tune' : `${Math.abs(cents)} cents ${cents < 0 ? 'flat' : 'sharp'}`}` : 'Pitch meter'}>
       <path d="M 39 157 A 121 121 0 0 1 281 157" className="meter-track" />
       <path d="M 53 157 A 107 107 0 0 1 267 157" className="meter-progress" />
@@ -35,12 +39,16 @@ function Meter({ cents = 0, active, inTune, held, unmatched }) {
       <line x1="160" y1="157" x2="160" y2="62" className="meter-needle" style={{ transform: `rotate(${angle}deg)` }} />
       <circle cx="160" cy="157" r="8" className="meter-hub" />
     </svg>
-    <div className="meter-state"><span className={`state-dot ${inTune ? 'green' : ''}`} />{unmatched ? 'CHECK STRING' : held ? 'LAST NOTE HELD' : !active ? 'READY TO LISTEN' : inTune ? 'IN TUNE' : cents < 0 ? 'TUNE UP' : 'TUNE DOWN'}</div>
+    <div className="meter-state"><span className={`state-dot ${zone === 'accent' ? 'green' : ''}`} />{unmatched ? 'CHECK STRING' : held ? 'LAST NOTE HELD' : !active ? 'READY TO LISTEN' : inTune ? 'IN TUNE' : cents < 0 ? 'TUNE UP' : 'TUNE DOWN'}</div>
   </div>;
 }
 
 export default function App({ path = base }) {
   const { page, slug, instrument, tuning, a4, isDark, chooseTab, chooseTuning, follow, calibrate, toggleTheme } = useNavigation(path);
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = isDark ? '#0C1218' : '#F5F7F5';
+  }, [isDark]);
   const offlineStatus = useOfflineStatus();
   const inputButton = useRef(null);
   const { menuButton, menuOpen, menuClosing, pinnedOnDesktop, menuResizing, setMenuPinned, closeMenu, toggleMenu } = useTunerMenu();
@@ -106,7 +114,7 @@ export default function App({ path = base }) {
         <div className={`strings-grid strings-${strings.length}`}>
           {strings.map((string) => {
             const selected = selectedTarget?.label === string.label;
-            const okay = selected && noteInfo && Math.abs(noteInfo.cents) <= 2;
+            const okay = selected && inTune && !pitch?.held;
             return <button key={string.label} className={`string-card ${selected ? 'string-selected' : ''} ${okay ? 'string-good' : ''} ${playingString === string.label ? 'string-playing' : ''}`} aria-pressed={playingString === string.label} onClick={() => chooseString(string)} aria-label={`Select string ${string.label}, ${string.note}${string.octave}, and play its reference tone`}>
               <span className="string-number">{string.label}</span><span className="string-sound"><Volume2 size={11}/></span><span className="string-note">{string.note}<sub>{string.octave}</sub></span><span className="string-hz">{string.frequency.toFixed(1)} Hz</span><span className="string-indicator">{okay ? <Check size={11}/> : '·'}</span>
             </button>;
